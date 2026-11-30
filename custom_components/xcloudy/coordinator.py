@@ -12,7 +12,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import CloudflareApi, CloudflareAuthError, CloudflareError, RouteManager
-from .const import CONF_ACCOUNT_ID, DOMAIN, SCAN_INTERVAL
+from .const import CONF_ACCOUNT_ID, CONF_DOMAINS, DOMAIN, SCAN_INTERVAL
 
 if TYPE_CHECKING:
     from .timer import TimerManager
@@ -33,6 +33,7 @@ class XCloudyCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.account_id: str = entry.data[CONF_ACCOUNT_ID]
         self.routes = RouteManager(api, self.account_id)
         self.timers: TimerManager | None = None
+        self.domains: dict[str, str] = dict(entry.options.get(CONF_DOMAINS, {}))
 
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
         try:
@@ -53,6 +54,16 @@ class XCloudyCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         data = dict(self.data)
         data[tunnel_id] = {**data[tunnel_id], "ingress": ingress}
         self.async_set_updated_data(data)
+
+    def complete_hostname(self, tunnel_id: str, hostname: str | None) -> str | None:
+        """'app' -> 'app.<tunnel domain>', '@' -> '<tunnel domain>'; full hostnames stay as they are."""
+        domain = self.domains.get(tunnel_id)
+        if not hostname or not domain:
+            return hostname
+        host = hostname.strip()
+        if host == "@":
+            return domain
+        return host if "." in host else f"{host}.{domain}"
 
     def find_tunnel(self, tunnel: str) -> str | None:
         """Resolve a tunnel by ID or (case-insensitive) name."""

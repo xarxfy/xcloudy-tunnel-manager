@@ -9,11 +9,18 @@ Verwalte die Routen (Public Hostnames) deiner **Cloudflare Tunnel** direkt aus H
 - **DNS inklusive**: Der CNAME auf `<tunnel-id>.cfargotunnel.com` wird automatisch angelegt, beim Umbenennen umgezogen und beim Löschen entfernt.
 - **Pro Tunnel ein Gerät** mit den Entitäten *Verbunden*, *Status*, *Verbindungen* und *Routen*. Neue Tunnel erscheinen automatisch.
 
+## Feste Domain pro Tunnel
+
+Unter **Konfigurieren → Tunnel → Domain festlegen** kannst du jedem Tunnel eine Domain zuweisen, z.B. `example.com`.
+
+- In der Karte gibst du dann nur noch die **Subdomain** ein – `.example.com` steht fest dahinter. Leer lassen = die Domain selbst. Über *„Andere Domain verwenden“* geht im Einzelfall trotzdem ein vollständiger Hostname.
+- In Aktionen reicht `hostname: app` (wird zu `app.example.com`), `hostname: "@"` steht für die Domain selbst. Vollständige Hostnamen funktionieren weiterhin.
+
 ## Tunnel ein- und ausschalten
 
 Läuft `cloudflared` auf einem eigenen Rechner/LXC, kann Home Assistant ihn per SSH starten und stoppen:
 
-1. **Einstellungen → Geräte & Dienste → xCloudy → Konfigurieren**, Tunnel wählen.
+1. **Einstellungen → Geräte & Dienste → xCloudy → Konfigurieren**, Tunnel wählen → *Ein/Aus-Steuerung & Timer*.
 2. *Steuerung aktivieren*, SSH-Host, Benutzer und Pfad zum privaten Schlüssel eintragen (z.B. `/config/.ssh/ha_cloudflared`, ohne Passwort). Start-/Stopp-Befehl sind mit `systemctl start|stop cloudflared` vorbelegt.
 3. Beim Speichern wird die Verbindung getestet; der Host-Schlüssel wird beim ersten Verbinden gespeichert.
 

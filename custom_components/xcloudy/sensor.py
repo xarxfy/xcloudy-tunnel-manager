@@ -102,7 +102,7 @@ class RoutesSensor(XCloudyEntity, SensorEntity):
 
     _attr_state_class = SensorStateClass.MEASUREMENT
     _unrecorded_attributes = frozenset(
-        {"routes", "catch_all", "tunnel_id", "tunnel_name", "tunnel_status", "config_src", "connections", "account_id"}
+        {"routes", "catch_all", "tunnel_id", "tunnel_name", "tunnel_status", "config_src", "connections", "account_id", "domain"}
     )
 
     def __init__(self, coordinator: XCloudyCoordinator, tunnel_id: str) -> None:
@@ -122,6 +122,7 @@ class RoutesSensor(XCloudyEntity, SensorEntity):
             "config_src": self.tunnel.get("config_src"),
             "connections": len(self.tunnel.get("connections") or []),
             "account_id": self.coordinator.account_id,
+            "domain": self.coordinator.domains.get(self.tunnel_id),
             "catch_all": catch_all.get("service") if catch_all else None,
             "routes": [rule_to_route(r) for r in self.ingress if not is_catch_all(r)],
         }

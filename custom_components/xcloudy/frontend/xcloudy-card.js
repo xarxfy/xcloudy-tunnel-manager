@@ -3,7 +3,7 @@
  * Shipped and auto-loaded by the xcloudy integration.
  */
 (() => {
-  const CARD_VERSION = "1.3.0";
+  const CARD_VERSION = "1.4.0";
 
   const MDI = {
     cloud: "M6.5,20Q4.22,20 2.61,18.43Q1,16.85 1,14.58Q1,12.63 2.17,11.1Q3.35,9.57 5.25,9.15Q5.88,6.85 7.75,5.43Q9.63,4 12,4Q14.93,4 16.96,6.04Q19,8.07 19,11Q20.73,11.2 21.86,12.5Q23,13.78 23,15.5Q23,17.38 21.69,18.69Q20.38,20 18.5,20Z",
@@ -49,6 +49,8 @@
       switchOff: "Ausschalten", starting: "Wird gestartet …", stopping: "Wird gestoppt …",
       offAt: "Aus um {time}", left: "noch {d}", extend: "+{m} min", cancelTimer: "Timer stoppen – Tunnel bleibt an",
       extended: "Timer verlängert", timerStopped: "Timer gestoppt",
+      subdomain: "Subdomain", subPh: "app", apexHint: "Leer lassen für {domain} selbst",
+      fullHost: "Andere Domain verwenden", useSub: "Nur Subdomain von {domain}", invalidSub: "Ungültige Subdomain – erlaubt sind Buchstaben, Ziffern, Bindestriche und Punkte.",
     },
     en: {
       add: "Add route", newRoute: "New route", editRoute: "Edit route",
@@ -79,10 +81,13 @@
       switchOff: "Turn off", starting: "Starting …", stopping: "Stopping …",
       offAt: "Off at {time}", left: "{d} left", extend: "+{m} min", cancelTimer: "Cancel timer – tunnel stays on",
       extended: "Timer extended", timerStopped: "Timer cancelled",
+      subdomain: "Subdomain", subPh: "app", apexHint: "Leave empty for {domain} itself",
+      fullHost: "Use a different domain", useSub: "Subdomain of {domain} only", invalidSub: "Invalid subdomain – letters, digits, hyphens and dots only.",
     },
   };
 
   const HOST_RE = /^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/i;
+  const SUB_RE = /^(\*|[a-z0-9]([a-z0-9-]*[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i;
   const SVC_RE = /^((https?|ssh|tcp|rdp|smb|unix|unix\+tls|socks5?):\/\/\S+|http_status:\d{3}|hello_world|bastion)$/i;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -223,6 +228,17 @@
     .field .hint { font-size: 12px; color: var(--secondary-text-color); margin: 4px 0 0 2px; }
     .field .err { font-size: 12px; color: var(--error-color); margin: 4px 0 0 2px; }
     .field .err:empty { display: none; }
+    .hostwrap { display: flex; align-items: stretch; }
+    .hostwrap input[type=text] { min-width: 0; }
+    .hostwrap.sub input[type=text] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .suffix { display: none; align-items: center; padding: 0 12px; border: 1px solid var(--divider-color); border-left: 0; border-radius: 0 10px 10px 0;
+      font-size: 15px; color: var(--secondary-text-color); white-space: nowrap; max-width: 55%; overflow: hidden; text-overflow: ellipsis;
+      background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+    .hostwrap.sub .suffix { display: flex; }
+    .field.invalid .suffix { border-color: var(--error-color); }
+    .link { border: 0; background: none; padding: 4px 2px; margin-top: 6px; cursor: pointer; font: inherit; font-size: 12.5px; color: var(--primary-color); }
+    .link:hover { text-decoration: underline; }
+    .host .dom { color: var(--secondary-text-color); font-weight: 400; }
     .row2 { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
     @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
     .toggle { display: flex; align-items: center; gap: 12px; margin-top: 16px; cursor: pointer; }
@@ -393,9 +409,12 @@
             <div id="viewEdit">
               <div class="d-body">
                 <div class="row2">
-                  <label class="field" id="fHost"><span id="lHost"></span><input type="text" id="host" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="app.example.com"><div class="err" id="eHost"></div></label>
+                  <label class="field" id="fHost"><span id="lHost"></span>
+                    <div class="hostwrap" id="hostWrap"><input type="text" id="host" autocapitalize="off" spellcheck="false" inputmode="url"><span class="suffix" id="suffix"></span></div>
+                    <div class="hint" id="hHost"></div><div class="err" id="eHost"></div></label>
                   <label class="field"><span id="lPath"></span><input type="text" id="path" autocapitalize="off" spellcheck="false"></label>
                 </div>
+                <button type="button" class="link" id="hostMode" hidden></button>
                 <label class="field" id="fSvc"><span id="lSvc"></span><input type="text" id="svc" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="http://192.168.1.20:8080"><div class="err" id="eSvc"></div><div class="hint" id="hSvc"></div></label>
                 <label class="toggle"><span class="txt"><span id="lTls"></span><small id="hTls"></small></span><input type="checkbox" class="switch" id="tls"></label>
                 <details id="adv">
@@ -471,6 +490,12 @@
         $(id).addEventListener("blur", () => { if ($(id).value) { $(id).dataset.touched = "1"; this._validate(false); } });
       }
       $("del").addEventListener("click", () => this._showConfirm(true));
+      $("hostMode").addEventListener("click", () => {
+        const full = this._fullHost(), d = this._domain();
+        if (this._hostMode === "sub") { this._setHostMode("full"); $("host").value = full; }
+        else { this._setHostMode("sub"); $("host").value = full === d ? "" : full.endsWith("." + d) ? full.slice(0, -d.length - 1) : ""; }
+        this._validate(false); $("host").focus();
+      });
       $("cCancel").addEventListener("click", () => this._showConfirm(false));
       $("cOk").addEventListener("click", () => this._delete());
       $("mvUp").addEventListener("click", () => this._move("up"));
@@ -556,7 +581,7 @@
           const url = `https://${r.hostname}${r.path && !/[\^$*+?\\[\]()|]/.test(r.path) ? r.path : ""}`;
           return `<li class="row" data-i="${i}" tabindex="0" role="button" aria-label="${esc(r.hostname)}">
               <div class="main">
-                <div class="host"><span>${esc(r.hostname)}</span>${r.path ? `<span class="chip">${esc(r.path)}</span>` : ""}</div>
+                <div class="host"><span>${this._hostHtml(r.hostname)}</span>${r.path ? `<span class="chip">${esc(r.path)}</span>` : ""}</div>
                 <div class="svc">${esc(r.service)}</div>
                 ${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>` : ""}
               </div>
@@ -568,6 +593,38 @@
       $("footer").innerHTML = a.catch_all ? `${esc(this._t("others"))} → <code>${esc(a.catch_all)}</code>` : "";
     }
 
+    /* -------------------------------------------------------- domain handling */
+    _domain() { return (this._attrs().domain || "").toLowerCase(); }
+    _setHostMode(mode) {
+      const $ = this.$, d = this._domain();
+      this._hostMode = d ? mode : "full";
+      const sub = this._hostMode === "sub";
+      $("hostWrap").classList.toggle("sub", sub);
+      $("suffix").textContent = d ? "." + d : "";
+      $("lHost").textContent = this._t(sub ? "subdomain" : "hostname");
+      $("host").placeholder = sub ? this._t("subPh") : "app.example.com";
+      $("hHost").textContent = sub ? this._t("apexHint", { domain: d }) : "";
+      $("hostMode").hidden = !d;
+      $("hostMode").textContent = sub ? this._t("fullHost") : this._t("useSub", { domain: d });
+    }
+    _fullHost() {
+      const v = this.$("host").value.trim().toLowerCase().replace(/\.+$/, "");
+      if (this._hostMode !== "sub") return v;
+      return v ? `${v}.${this._domain()}` : this._domain();
+    }
+    _hostValid() {
+      const v = this.$("host").value.trim();
+      if (this._hostMode === "sub" && v && !SUB_RE.test(v)) return false;
+      return HOST_RE.test(this._fullHost());
+    }
+    _hostHtml(hostname) {
+      const d = this._domain();
+      if (d && hostname !== d && hostname.endsWith("." + d)) {
+        return `${esc(hostname.slice(0, -d.length - 1))}<span class="dom">.${esc(d)}</span>`;
+      }
+      return esc(hostname);
+    }
+
     /* -------------------------------------------------------- dialog */
     _openEditor(route) {
       const $ = this.$;
@@ -575,7 +632,14 @@
       this._applyStaticTexts();
       $("dTitle").textContent = this._t(route ? "editRoute" : "newRoute");
       $("dSub").textContent = this._attrs().tunnel_name || "";
-      $("host").value = route?.hostname || "";
+      const d = this._domain(), h = route?.hostname || "";
+      if (d && (!route || h === d || h.endsWith("." + d))) {
+        this._setHostMode("sub");
+        $("host").value = !route || h === d ? "" : h.slice(0, -d.length - 1);
+      } else {
+        this._setHostMode("full");
+        $("host").value = h;
+      }
       $("path").value = route?.path || "";
       $("svc").value = route?.service || "";
       $("tls").checked = !!route?.no_tls_verify;
@@ -622,9 +686,10 @@
       const $ = this.$;
       let ok = true;
       for (const [id, re, msg, f] of [["host", HOST_RE, "invalidHost", "fHost"], ["svc", SVC_RE, "invalidService", "fSvc"]]) {
-        const valid = re.test($(id).value.trim());
+        const valid = id === "host" ? this._hostValid() : re.test($(id).value.trim());
         const show = !valid && (all || $(id).dataset.touched);
-        $(id === "host" ? "eHost" : "eSvc").textContent = show ? this._t(msg) : "";
+        const hostMsg = this._hostMode === "sub" ? "invalidSub" : msg;
+        $(id === "host" ? "eHost" : "eSvc").textContent = show ? this._t(id === "host" ? hostMsg : msg) : "";
         $(f).classList.toggle("invalid", !!show);
         ok = ok && valid;
       }
@@ -713,8 +778,8 @@
       const r = this._editing;
       const ok = r
         ? await this._call("update_route", { tunnel, hostname: r.hostname, path: r.path || "",
-            new_hostname: $("host").value.trim(), new_path: $("path").value.trim(), ...fields }, $("save"), $("err"))
-        : await this._call("add_route", { tunnel, hostname: $("host").value.trim(), path: $("path").value.trim(), ...fields }, $("save"), $("err"));
+            new_hostname: this._fullHost(), new_path: $("path").value.trim(), ...fields }, $("save"), $("err"))
+        : await this._call("add_route", { tunnel, hostname: this._fullHost(), path: $("path").value.trim(), ...fields }, $("save"), $("err"));
       if (ok) { $("dlg").close(); this._notify("saved"); }
     }
 

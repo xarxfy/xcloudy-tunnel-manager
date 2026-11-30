@@ -134,7 +134,7 @@
         },
         "hostname": {
           "name": "Hostname",
-          "description": "Public hostname of the route, e.g. app.example.com."
+          "description": "Hostname of the route, e.g. app.example.com – or just “app” if a domain is set for the tunnel."
         },
         "service": {
           "name": "Service",
@@ -176,7 +176,7 @@
         },
         "hostname": {
           "name": "Hostname",
-          "description": "Public hostname of the route, e.g. app.example.com."
+          "description": "Hostname of the route, e.g. app.example.com – or just “app” if a domain is set for the tunnel."
         },
         "path": {
           "name": "Path",
@@ -226,7 +226,7 @@
         },
         "hostname": {
           "name": "Hostname",
-          "description": "Public hostname of the route, e.g. app.example.com."
+          "description": "Hostname of the route, e.g. app.example.com – or just “app” if a domain is set for the tunnel."
         },
         "path": {
           "name": "Path",
@@ -248,7 +248,7 @@
         },
         "hostname": {
           "name": "Hostname",
-          "description": "Public hostname of the route, e.g. app.example.com."
+          "description": "Hostname of the route, e.g. app.example.com – or just “app” if a domain is set for the tunnel."
         },
         "path": {
           "name": "Path",
@@ -289,7 +289,7 @@
     "step": {
       "init": {
         "title": "Choose tunnel",
-        "description": "Which tunnel do you want to set up on/off control for? ✓ = already set up.",
+        "description": "Which tunnel do you want to configure?",
         "data": {
           "tunnel": "Tunnel"
         }
@@ -315,11 +315,29 @@
           "warn_minutes": "Fires the xcloudy_auto_off_warning event this many minutes before the automatic shutdown (for notifications). 0 = no warning.",
           "extend_minutes": "Default for “Extend” in the card and the xcloudy.extend_timer action."
         }
+      },
+      "tunnel_menu": {
+        "title": "{tunnel}",
+        "description": "Domain: **{domain}** · SSH control: **{control}**",
+        "menu_options": {
+          "domain": "Set domain",
+          "control": "On/off control & timer (SSH)"
+        }
+      },
+      "domain": {
+        "title": "Domain: {tunnel}",
+        "description": "Set the domain the routes of this tunnel live under, e.g. example.com. In the card you then only type the subdomain, and actions complete `hostname: app` to app.example.com. Leave empty for no fixed domain.",
+        "data": {
+          "domain": "Domain"
+        }
       }
     },
     "error": {
       "ssh_failed": "SSH connection failed: {error}",
-      "required": "Required"
+      "required": "Required",
+      "invalid_domain": "Not a valid domain.",
+      "zone_not_found": "This domain does not belong to any zone in your Cloudflare account.",
+      "cannot_connect": "Cannot reach Cloudflare."
     },
     "abort": {
       "no_tunnels": "No tunnels found in this account."

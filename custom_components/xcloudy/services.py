@@ -75,8 +75,12 @@ def _wrap(
 ) -> Callable[[ServiceCall], Awaitable[ServiceResponse]]:
     async def handler(call: ServiceCall) -> ServiceResponse:
         coordinator, tid = _resolve(call.hass, call.data["tunnel"])
+        data = dict(call.data)
+        for key in ("hostname", "new_hostname"):
+            if data.get(key):
+                data[key] = coordinator.complete_hostname(tid, data[key])
         try:
-            ingress, log = await action(coordinator, tid, dict(call.data))
+            ingress, log = await action(coordinator, tid, data)
         except RouteError as err:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key=err.key, translation_placeholders=err.placeholders

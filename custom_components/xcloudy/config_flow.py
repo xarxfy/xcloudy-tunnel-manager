@@ -25,11 +25,12 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .api import CloudflareApi, CloudflareAuthError, CloudflareError
+from .api import HOST_RE, CloudflareApi, CloudflareAuthError, CloudflareError, RouteError
 from .const import (
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
     CONF_CONTROL,
+    CONF_DOMAINS,
     DEFAULT_EXTEND,
     DEFAULT_KEY_FILE,
     DEFAULT_START,
@@ -178,18 +179,65 @@ class XCloudyOptionsFlow(OptionsFlow):
             return self.async_abort(reason="no_tunnels")
         if user_input is not None:
             self._tunnel_id = user_input["tunnel"]
-            return await self.async_step_control()
+            return await self.async_step_tunnel_menu()
         if len(self._tunnels) == 1:
             self._tunnel_id = next(iter(self._tunnels))
-            return await self.async_step_control()
+            return await self.async_step_tunnel_menu()
         controls = self.config_entry.options.get(CONF_CONTROL, {})
+        domains = self.config_entry.options.get(CONF_DOMAINS, {})
         options = [
-            SelectOptionDict(value=tid, label=f"{name}  ✓" if tid in controls else name)
+            SelectOptionDict(
+                value=tid,
+                label=" · ".join(x for x in (name, domains.get(tid), "SSH ✓" if tid in controls else None) if x),
+            )
             for tid, name in self._tunnels.items()
         ]
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema({vol.Required("tunnel"): SelectSelector(SelectSelectorConfig(options=options))}),
+        )
+
+    async def async_step_tunnel_menu(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        tid = self._tunnel_id
+        return self.async_show_menu(
+            step_id="tunnel_menu",
+            menu_options=["domain", "control"],
+            description_placeholders={
+                "tunnel": self._tunnels.get(tid, tid),
+                "domain": self.config_entry.options.get(CONF_DOMAINS, {}).get(tid) or "–",
+                "control": "✓" if tid in self.config_entry.options.get(CONF_CONTROL, {}) else "–",
+            },
+        )
+
+    async def async_step_domain(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        tid = self._tunnel_id
+        domains: dict[str, str] = dict(self.config_entry.options.get(CONF_DOMAINS, {}))
+        errors: dict[str, str] = {}
+        value = domains.get(tid, "")
+        if user_input is not None:
+            value = (user_input.get("domain") or "").strip().lower().strip(".")
+            if value.startswith("*."):
+                value = value[2:]
+            if not value:
+                domains.pop(tid, None)
+                return self.async_create_entry(data={**self.config_entry.options, CONF_DOMAINS: domains})
+            if not HOST_RE.match(value):
+                errors["domain"] = "invalid_domain"
+            else:
+                try:
+                    await self.config_entry.runtime_data.api.zone_for(value)
+                except RouteError:
+                    errors["domain"] = "zone_not_found"
+                except CloudflareError:
+                    errors["base"] = "cannot_connect"
+            if not errors:
+                domains[tid] = value
+                return self.async_create_entry(data={**self.config_entry.options, CONF_DOMAINS: domains})
+        return self.async_show_form(
+            step_id="domain",
+            data_schema=vol.Schema({vol.Optional("domain", default=value): TEXT}),
+            errors=errors,
+            description_placeholders={"tunnel": self._tunnels.get(tid, tid)},
         )
 
     async def async_step_control(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

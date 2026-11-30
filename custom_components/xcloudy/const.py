@@ -6,11 +6,12 @@ import os
 from datetime import timedelta
 
 DOMAIN = "xcloudy"
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 CONF_ACCOUNT_ID = "account_id"
 CONF_ACCOUNT_NAME = "account_name"
 CONF_CONTROL = "control"
+CONF_DOMAINS = "domains"
 
 DEFAULT_KEY_FILE = "/config/.ssh/ha_cloudflared"
 DEFAULT_START = "systemctl start cloudflared"

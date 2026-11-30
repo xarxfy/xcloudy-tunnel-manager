@@ -134,7 +134,7 @@
         },
         "hostname": {
           "name": "Hostname",
-          "description": "Öffentlicher Hostname der Route, z.B. app.example.com."
+          "description": "Hostname der Route, z.B. app.example.com – oder nur „app“, wenn für den Tunnel eine Domain festgelegt ist."
         },
         "service": {
           "name": "Service",
@@ -176,7 +176,7 @@
         },
         "hostname": {
           "name": "Hostname",
-          "description": "Öffentlicher Hostname der Route, z.B. app.example.com."
+          "description": "Hostname der Route, z.B. app.example.com – oder nur „app“, wenn für den Tunnel eine Domain festgelegt ist."
         },
         "path": {
           "name": "Pfad",
@@ -226,7 +226,7 @@
         },
         "hostname": {
           "name": "Hostname",
-          "description": "Öffentlicher Hostname der Route, z.B. app.example.com."
+          "description": "Hostname der Route, z.B. app.example.com – oder nur „app“, wenn für den Tunnel eine Domain festgelegt ist."
         },
         "path": {
           "name": "Pfad",
@@ -248,7 +248,7 @@
         },
         "hostname": {
           "name": "Hostname",
-          "description": "Öffentlicher Hostname der Route, z.B. app.example.com."
+          "description": "Hostname der Route, z.B. app.example.com – oder nur „app“, wenn für den Tunnel eine Domain festgelegt ist."
         },
         "path": {
           "name": "Pfad",
@@ -289,7 +289,7 @@
     "step": {
       "init": {
         "title": "Tunnel wählen",
-        "description": "Für welchen Tunnel möchtest du die Ein/Aus-Steuerung einrichten? ✓ = bereits eingerichtet.",
+        "description": "Welchen Tunnel möchtest du einstellen?",
         "data": {
           "tunnel": "Tunnel"
         }
@@ -315,11 +315,29 @@
           "warn_minutes": "So viele Minuten vor dem automatischen Ausschalten wird das Ereignis xcloudy_auto_off_warning ausgelöst (für Benachrichtigungen). 0 = keine Warnung.",
           "extend_minutes": "Standard für „Verlängern“ in der Karte und in der Aktion xcloudy.extend_timer."
         }
+      },
+      "tunnel_menu": {
+        "title": "{tunnel}",
+        "description": "Domain: **{domain}** · SSH-Steuerung: **{control}**",
+        "menu_options": {
+          "domain": "Domain festlegen",
+          "control": "Ein/Aus-Steuerung & Timer (SSH)"
+        }
+      },
+      "domain": {
+        "title": "Domain: {tunnel}",
+        "description": "Lege fest, unter welcher Domain die Routen dieses Tunnels liegen, z.B. example.com. In der Karte gibst du dann nur noch die Subdomain ein, und Aktionen ergänzen `hostname: app` automatisch zu app.example.com. Leer lassen = keine feste Domain.",
+        "data": {
+          "domain": "Domain"
+        }
       }
     },
     "error": {
       "ssh_failed": "SSH-Verbindung fehlgeschlagen: {error}",
-      "required": "Pflichtfeld"
+      "required": "Pflichtfeld",
+      "invalid_domain": "Keine gültige Domain.",
+      "zone_not_found": "Diese Domain gehört zu keiner Zone deines Cloudflare-Accounts.",
+      "cannot_connect": "Cloudflare nicht erreichbar."
     },
     "abort": {
       "no_tunnels": "In diesem Account wurden keine Tunnel gefunden."
