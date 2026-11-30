@@ -3,7 +3,7 @@
  * Shipped and auto-loaded by the xcloudy integration.
  */
 (() => {
-  const CARD_VERSION = "1.4.0";
+  const CARD_VERSION = "1.5.0";
 
   const MDI = {
     cloud: "M6.5,20Q4.22,20 2.61,18.43Q1,16.85 1,14.58Q1,12.63 2.17,11.1Q3.35,9.57 5.25,9.15Q5.88,6.85 7.75,5.43Q9.63,4 12,4Q14.93,4 16.96,6.04Q19,8.07 19,11Q20.73,11.2 21.86,12.5Q23,13.78 23,15.5Q23,17.38 21.69,18.69Q20.38,20 18.5,20Z",
@@ -22,8 +22,10 @@
   const I18N = {
     de: {
       add: "Route hinzufügen", newRoute: "Neue Route", editRoute: "Route bearbeiten",
-      hostname: "Hostname", path: "Pfad", pathPh: "optional", service: "Service",
-      serviceHint: "z.B. http://192.168.1.20:8080 oder https://10.0.0.2:8006",
+      hostname: "Hostname", path: "Pfad", pathPh: "optional", service: "Ziel",
+      serviceHint: "IP:Port oder interne Domain, z.B. 192.168.1.20:8080 oder nas.lan",
+      otherOpt: "Andere …", otherHint: "Vollständige Angabe, z.B. http_status:404 oder unix:/run/app.sock",
+      invalidTarget: "Bitte IP oder Hostname angeben, optional mit Port – z.B. 192.168.1.20:8080.",
       noTls: "TLS-Zertifikat nicht prüfen", noTlsHint: "Für selbstsignierte Zertifikate",
       advanced: "Erweitert", hostHeader: "HTTP-Host-Header", sni: "Origin Server Name (SNI)", unchanged: "unverändert",
       manageDns: "DNS-Eintrag automatisch verwalten", overwriteDns: "Bestehenden DNS-Eintrag überschreiben",
@@ -54,8 +56,10 @@
     },
     en: {
       add: "Add route", newRoute: "New route", editRoute: "Edit route",
-      hostname: "Hostname", path: "Path", pathPh: "optional", service: "Service",
-      serviceHint: "e.g. http://192.168.1.20:8080 or https://10.0.0.2:8006",
+      hostname: "Hostname", path: "Path", pathPh: "optional", service: "Target",
+      serviceHint: "IP:port or internal hostname, e.g. 192.168.1.20:8080 or nas.lan",
+      otherOpt: "Other …", otherHint: "Full service, e.g. http_status:404 or unix:/run/app.sock",
+      invalidTarget: "Please enter an IP or hostname, optionally with port – e.g. 192.168.1.20:8080.",
       noTls: "Skip TLS verification", noTlsHint: "For self-signed certificates",
       advanced: "Advanced", hostHeader: "HTTP Host header", sni: "Origin server name (SNI)", unchanged: "unchanged",
       manageDns: "Manage DNS record automatically", overwriteDns: "Overwrite existing DNS record",
@@ -88,6 +92,8 @@
 
   const HOST_RE = /^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/i;
   const SUB_RE = /^(\*|[a-z0-9]([a-z0-9-]*[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i;
+  const SCHEMES = ["http", "https", "ssh", "tcp", "rdp", "smb"];
+  const TARGET_RE = /^(\[[0-9a-f:]+\]|[a-z0-9]([a-z0-9._-]*[a-z0-9])?)(:\d{1,5})?$/i;
   const SVC_RE = /^((https?|ssh|tcp|rdp|smb|unix|unix\+tls|socks5?):\/\/\S+|http_status:\d{3}|hello_world|bastion)$/i;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -239,6 +245,16 @@
     .link { border: 0; background: none; padding: 4px 2px; margin-top: 6px; cursor: pointer; font: inherit; font-size: 12.5px; color: var(--primary-color); }
     .link:hover { text-decoration: underline; }
     .host .dom { color: var(--secondary-text-color); font-weight: 400; }
+    .svcwrap { display: flex; align-items: stretch; }
+    .svcwrap select { flex: none; height: 48px; padding: 0 30px 0 12px; border: 1px solid var(--divider-color); border-right: 0; border-radius: 10px 0 0 10px;
+      font: inherit; font-size: 15px; color: var(--primary-text-color); cursor: pointer; outline: none; appearance: none; -webkit-appearance: none;
+      background: color-mix(in srgb, var(--primary-text-color) 5%, transparent) no-repeat right 10px center / 10px
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      transition: border-color 150ms; }
+    .svcwrap select:focus { border-color: var(--primary-color); }
+    .svcwrap select option { color: var(--primary-text-color); background: var(--card-background-color, #fff); }
+    .svcwrap input[type=text] { min-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .field.invalid .svcwrap select { border-color: var(--error-color); }
     .row2 { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
     @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
     .toggle { display: flex; align-items: center; gap: 12px; margin-top: 16px; cursor: pointer; }
@@ -415,8 +431,13 @@
                   <label class="field"><span id="lPath"></span><input type="text" id="path" autocapitalize="off" spellcheck="false"></label>
                 </div>
                 <button type="button" class="link" id="hostMode" hidden></button>
-                <label class="field" id="fSvc"><span id="lSvc"></span><input type="text" id="svc" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="http://192.168.1.20:8080"><div class="err" id="eSvc"></div><div class="hint" id="hSvc"></div></label>
-                <label class="toggle"><span class="txt"><span id="lTls"></span><small id="hTls"></small></span><input type="checkbox" class="switch" id="tls"></label>
+                <label class="field" id="fSvc"><span id="lSvc"></span>
+                  <div class="svcwrap">
+                    <select id="scheme">${SCHEMES.map((s) => `<option value="${s}">${s}://</option>`).join("")}<option value="other" id="optOther"></option></select>
+                    <input type="text" id="svc" autocapitalize="off" spellcheck="false" inputmode="url">
+                  </div>
+                  <div class="err" id="eSvc"></div><div class="hint" id="hSvc"></div></label>
+                <label class="toggle" id="tlsRow"><span class="txt"><span id="lTls"></span><small id="hTls"></small></span><input type="checkbox" class="switch" id="tls"></label>
                 <details id="adv">
                   <summary>${icon("chevron")}<span id="lAdv"></span></summary>
                   <label class="field"><span id="lHH"></span><input type="text" id="hh" autocapitalize="off" spellcheck="false"></label>
@@ -490,6 +511,13 @@
         $(id).addEventListener("blur", () => { if ($(id).value) { $(id).dataset.touched = "1"; this._validate(false); } });
       }
       $("del").addEventListener("click", () => this._showConfirm(true));
+      $("scheme").addEventListener("change", () => { this._schemeChanged(); this._validate(false); $("svc").focus(); });
+      $("svc").addEventListener("input", () => {             // pasted a full URL? split it up
+        const m = /^([a-z0-9+]+):\/\/(.*)$/i.exec($("svc").value.trim());
+        if (m && $("scheme").value !== "other" && SCHEMES.includes(m[1].toLowerCase())) {
+          $("scheme").value = m[1].toLowerCase(); $("svc").value = m[2]; this._schemeChanged();
+        }
+      });
       $("hostMode").addEventListener("click", () => {
         const full = this._fullHost(), d = this._domain();
         if (this._hostMode === "sub") { this._setHostMode("full"); $("host").value = full; }
@@ -512,7 +540,7 @@
       $("add").title = t("add"); $("add").setAttribute("aria-label", t("add"));
       $("search").placeholder = t("search");
       $("lHost").textContent = t("hostname"); $("lPath").textContent = t("path"); $("path").placeholder = t("pathPh");
-      $("lSvc").textContent = t("service"); $("hSvc").textContent = t("serviceHint");
+      $("lSvc").textContent = t("service"); $("optOther").textContent = t("otherOpt");
       $("lTls").textContent = t("noTls"); $("hTls").textContent = t("noTlsHint");
       $("lAdv").textContent = t("advanced"); $("lHH").textContent = t("hostHeader"); $("lSni").textContent = t("sni");
       $("hh").placeholder = t("unchanged"); $("sni").placeholder = t("unchanged");
@@ -593,6 +621,29 @@
       $("footer").innerHTML = a.catch_all ? `${esc(this._t("others"))} → <code>${esc(a.catch_all)}</code>` : "";
     }
 
+    /* -------------------------------------------------------- service (scheme + target) */
+    _setService(svc) {
+      const $ = this.$, m = /^([a-z0-9+]+):\/\/(.*)$/i.exec(svc || "");
+      if (!svc) { $("scheme").value = "http"; $("svc").value = ""; }
+      else if (m && SCHEMES.includes(m[1].toLowerCase())) { $("scheme").value = m[1].toLowerCase(); $("svc").value = m[2]; }
+      else { $("scheme").value = "other"; $("svc").value = svc; }
+      this._schemeChanged();
+    }
+    _schemeChanged() {
+      const $ = this.$, s = $("scheme").value;
+      $("svc").placeholder = s === "other" ? "http_status:404" : s === "ssh" ? "192.168.1.20:22" : s === "rdp" ? "192.168.1.30:3389" : "192.168.1.20:8080";
+      $("hSvc").textContent = this._t(s === "other" ? "otherHint" : "serviceHint");
+      $("tlsRow").hidden = !(s === "https" || s === "other" || $("tls").checked);
+    }
+    _serviceValue() {
+      const s = this.$("scheme").value, v = this.$("svc").value.trim();
+      return s === "other" ? v : `${s}://${v}`;
+    }
+    _serviceValid() {
+      const s = this.$("scheme").value, v = this.$("svc").value.trim();
+      return s === "other" ? SVC_RE.test(v) : TARGET_RE.test(v);
+    }
+
     /* -------------------------------------------------------- domain handling */
     _domain() { return (this._attrs().domain || "").toLowerCase(); }
     _setHostMode(mode) {
@@ -641,8 +692,8 @@
         $("host").value = h;
       }
       $("path").value = route?.path || "";
-      $("svc").value = route?.service || "";
       $("tls").checked = !!route?.no_tls_verify;
+      this._setService(route?.service || "");
       $("hh").value = route?.http_host_header || "";
       $("sni").value = route?.origin_server_name || "";
       $("dns").checked = true;
@@ -686,10 +737,11 @@
       const $ = this.$;
       let ok = true;
       for (const [id, re, msg, f] of [["host", HOST_RE, "invalidHost", "fHost"], ["svc", SVC_RE, "invalidService", "fSvc"]]) {
-        const valid = id === "host" ? this._hostValid() : re.test($(id).value.trim());
+        const valid = id === "host" ? this._hostValid() : this._serviceValid();
         const show = !valid && (all || $(id).dataset.touched);
         const hostMsg = this._hostMode === "sub" ? "invalidSub" : msg;
-        $(id === "host" ? "eHost" : "eSvc").textContent = show ? this._t(id === "host" ? hostMsg : msg) : "";
+        const svcMsg = $("scheme").value === "other" ? msg : "invalidTarget";
+        $(id === "host" ? "eHost" : "eSvc").textContent = show ? this._t(id === "host" ? hostMsg : svcMsg) : "";
         $(f).classList.toggle("invalid", !!show);
         ok = ok && valid;
       }
@@ -768,7 +820,7 @@
       if (!this._validate(true)) { this.shadowRoot.querySelector(".field.invalid input")?.focus(); return; }
       const tunnel = this._attrs().tunnel_id;
       const fields = {
-        service: $("svc").value.trim(),
+        service: this._serviceValue(),
         no_tls_verify: $("tls").checked,
         http_host_header: $("hh").value.trim(),
         origin_server_name: $("sni").value.trim(),
