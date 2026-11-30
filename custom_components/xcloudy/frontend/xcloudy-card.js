@@ -3,7 +3,7 @@
  * Shipped and auto-loaded by the xcloudy integration.
  */
 (() => {
-  const CARD_VERSION = "1.1.0";
+  const CARD_VERSION = "1.2.0";
 
   const MDI = {
     cloud: "M6.5,20Q4.22,20 2.61,18.43Q1,16.85 1,14.58Q1,12.63 2.17,11.1Q3.35,9.57 5.25,9.15Q5.88,6.85 7.75,5.43Q9.63,4 12,4Q14.93,4 16.96,6.04Q19,8.07 19,11Q20.73,11.2 21.86,12.5Q23,13.78 23,15.5Q23,17.38 21.69,18.69Q20.38,20 18.5,20Z",
@@ -40,6 +40,9 @@
       openSite: "Im Browser öffnen", tlsTag: "TLS ungeprüft",
       status: { healthy: "Online", degraded: "Eingeschränkt", down: "Offline", inactive: "Inaktiv" },
       edEntity: "Tunnel", edTitle: "Titel (optional)", edSearch: "Suchfeld anzeigen",
+      edControl: "Ein/Aus-Schalter anzeigen", edControlReady: "Steuerung per SSH ist eingerichtet ({entity}).",
+      edControlMissing: "Für diesen Tunnel ist noch keine Steuerung eingerichtet. Richte sie unter Einstellungen → Geräte & Dienste → xCloudy → Konfigurieren ein – danach erscheint der Schalter automatisch.",
+      edOpenSettings: "Integration öffnen",
       powerOn: "Tunnel einschalten", powerOff: "Tunnel ausschalten", confirmPowerOff: "Tunnel ausschalten?",
       powerOffText: "cloudflared auf {host} wird gestoppt. Alle Routen dieses Tunnels sind dann nicht mehr erreichbar – auch Home Assistant, falls du es über diesen Tunnel aufrufst.",
       switchOff: "Ausschalten", starting: "Wird gestartet …", stopping: "Wird gestoppt …",
@@ -65,6 +68,9 @@
       openSite: "Open in browser", tlsTag: "TLS unverified",
       status: { healthy: "Healthy", degraded: "Degraded", down: "Down", inactive: "Inactive" },
       edEntity: "Tunnel", edTitle: "Title (optional)", edSearch: "Show search field",
+      edControl: "Show on/off switch", edControlReady: "SSH control is set up ({entity}).",
+      edControlMissing: "No control is set up for this tunnel yet. Set it up under Settings → Devices & services → xCloudy → Configure – the switch appears automatically afterwards.",
+      edOpenSettings: "Open integration",
       powerOn: "Turn tunnel on", powerOff: "Turn tunnel off", confirmPowerOff: "Turn tunnel off?",
       powerOffText: "cloudflared on {host} will be stopped. All routes of this tunnel become unreachable – including Home Assistant if you access it through this tunnel.",
       switchOff: "Turn off", starting: "Starting …", stopping: "Stopping …",
@@ -82,6 +88,14 @@
       const platformOk = !hass.entities || !hass.entities[eid] || hass.entities[eid].platform === "xcloudy";
       return platformOk && typeof a.tunnel_id === "string" && Array.isArray(a.routes);
     });
+
+  /** switch.* entity of the same xcloudy device (exists only if SSH control is set up). */
+  const findSwitch = (hass, routesEntity) => {
+    const ents = hass?.entities;
+    const own = ents?.[routesEntity];
+    if (!own?.device_id) return undefined;
+    return Object.values(ents).find((e) => e.device_id === own.device_id && e.platform === "xcloudy" && e.entity_id.startsWith("switch."))?.entity_id;
+  };
 
   const lang = (hass) => ((hass?.locale?.language || hass?.language || "en").toLowerCase().startsWith("de") ? "de" : "en");
 
@@ -271,11 +285,9 @@
 
     /** The tunnel's on/off switch (only exists if SSH control is set up for this tunnel). */
     _switchId() {
+      if (this._config?.show_control === false) return undefined;
       if (this._config?.switch_entity) return this._config.switch_entity;
-      const ents = this._hass?.entities;
-      const own = ents?.[this._entityId()];
-      if (!own?.device_id) return undefined;
-      return Object.values(ents).find((e) => e.device_id === own.device_id && e.platform === "xcloudy" && e.entity_id.startsWith("switch."))?.entity_id;
+      return findSwitch(this._hass, this._entityId());
     }
     _switchState() { const id = this._switchId(); return id ? this._hass?.states[id] : undefined; }
 
@@ -663,6 +675,10 @@
           select, input[type=text] { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; padding: 0 12px; border-radius: 8px;
             border: 1px solid var(--divider-color); background: var(--secondary-background-color, transparent); color: var(--primary-text-color); font: inherit; font-size: 15px; }
           .chk { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 400; color: var(--primary-text-color); }
+          .note { margin: -6px 0 16px 28px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.45; color: var(--primary-text-color);
+            background: color-mix(in srgb, var(--warning-color, #ff9800) 14%, transparent); }
+          .note.ok { background: color-mix(in srgb, var(--success-color, #43a047) 14%, transparent); }
+          .note a { color: var(--primary-color); font-weight: 500; }
         </style>
         <label>${esc(L.edEntity)}
           <select id="entity">${sensors.map((eid) => {
@@ -671,18 +687,28 @@
           }).join("")}</select>
         </label>
         <label>${esc(L.edTitle)}<input type="text" id="title" value="${esc(this._config.title || "")}"></label>
-        <label class="chk"><input type="checkbox" id="search" ${this._config.show_search === true ? "checked" : ""}> ${esc(L.edSearch)}</label>`;
+        <label class="chk"><input type="checkbox" id="search" ${this._config.show_search === true ? "checked" : ""}> ${esc(L.edSearch)}</label>
+        <label class="chk"><input type="checkbox" id="control" ${this._config.show_control !== false ? "checked" : ""}> ${esc(L.edControl)}</label>
+        ${this._config.show_control !== false ? (() => {
+          const sw = findSwitch(this._hass, current);
+          return sw
+            ? `<div class="note ok">${esc(L.edControlReady.replace("{entity}", sw))}</div>`
+            : `<div class="note">${esc(L.edControlMissing)} <a href="/config/integrations/integration/xcloudy" target="_top">${esc(L.edOpenSettings)}</a></div>`;
+        })() : ""}`;
       const emit = () => {
         const cfg = { ...this._config, entity: this.shadowRoot.getElementById("entity").value };
         const title = this.shadowRoot.getElementById("title").value.trim();
         if (title) cfg.title = title; else delete cfg.title;
         if (this.shadowRoot.getElementById("search").checked) cfg.show_search = true; else delete cfg.show_search;
+        cfg.show_control = this.shadowRoot.getElementById("control").checked;
         this._config = cfg;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true }));
       };
       this.shadowRoot.getElementById("entity").addEventListener("change", emit);
       this.shadowRoot.getElementById("title").addEventListener("change", emit);
       this.shadowRoot.getElementById("search").addEventListener("change", emit);
+      this.shadowRoot.getElementById("control").addEventListener("change", () => { emit(); this._render(); });
+      this.shadowRoot.getElementById("entity").addEventListener("change", () => this._render());
     }
   }
 

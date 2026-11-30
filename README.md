@@ -47,6 +47,7 @@ type: custom:xcloudy-card
 entity: sensor.homelab_routen   # Routen-Sensor des Tunnels
 title: Homelab                  # optional
 show_search: true               # optional, Standard: ab 7 Routen automatisch
+show_control: true              # optional, Ein/Aus-Schalter anzeigen (Standard: an, sofern Steuerung eingerichtet)
 ```
 
 ### Aussehen des Dialogs
