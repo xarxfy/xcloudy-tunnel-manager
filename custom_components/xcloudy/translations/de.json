@@ -1,0 +1,242 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit Cloudflare verbinden",
+        "description": "Erstelle unter {url} einen API-Token mit den Rechten **Account › Cloudflare Tunnel › Bearbeiten**, **Zone › DNS › Bearbeiten** und **Zone › Zone › Lesen**.",
+        "data": {
+          "api_token": "API-Token"
+        }
+      },
+      "account": {
+        "title": "Account wählen",
+        "data": {
+          "account_id": "Account"
+        }
+      },
+      "account_manual": {
+        "title": "Account-ID",
+        "description": "Der Token listet keine Accounts. Die Account-ID findest du im Cloudflare-Dashboard in der rechten Spalte einer Domain.",
+        "data": {
+          "account_id": "Account-ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Token erneuern",
+        "description": "Der Token für **{account}** ist ungültig oder ihm fehlen Rechte. Lege unter {url} einen neuen an.",
+        "data": {
+          "api_token": "API-Token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Token ungültig.",
+      "cannot_connect": "Cloudflare nicht erreichbar.",
+      "missing_permission": "Dem Token fehlt das Recht „Cloudflare Tunnel“ für diesen Account.",
+      "invalid_account": "Account nicht gefunden oder nicht zugreifbar."
+    },
+    "abort": {
+      "already_configured": "Dieser Account ist bereits eingerichtet.",
+      "reauth_successful": "Token aktualisiert."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "name": "Verbunden"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "healthy": "Online",
+          "degraded": "Eingeschränkt",
+          "down": "Offline",
+          "inactive": "Inaktiv"
+        }
+      },
+      "connections": {
+        "name": "Verbindungen"
+      },
+      "routes": {
+        "name": "Routen"
+      }
+    }
+  },
+  "exceptions": {
+    "tunnel_not_found": {
+      "message": "Tunnel „{tunnel}“ nicht gefunden."
+    },
+    "route_exists": {
+      "message": "Route {hostname} existiert bereits."
+    },
+    "route_not_found": {
+      "message": "Route {hostname} nicht gefunden."
+    },
+    "invalid_hostname": {
+      "message": "Ungültiger Hostname: {hostname}"
+    },
+    "invalid_service": {
+      "message": "Ungültiger Service: {service} – erwartet z.B. http://192.168.1.20:8080"
+    },
+    "zone_not_found": {
+      "message": "Keine Cloudflare-Zone für {hostname} gefunden."
+    },
+    "dns_conflict": {
+      "message": "DNS-Eintrag {hostname} existiert bereits ({target}). Mit „DNS überschreiben“ ersetzen."
+    },
+    "auth_failed": {
+      "message": "Cloudflare-Token ungültig oder ohne Rechte: {message}"
+    },
+    "api_error": {
+      "message": "Cloudflare-API-Fehler: {message}"
+    }
+  },
+  "selector": {
+    "direction": {
+      "options": {
+        "up": "Nach oben",
+        "down": "Nach unten"
+      }
+    }
+  },
+  "services": {
+    "add_route": {
+      "name": "Route anlegen",
+      "description": "Legt eine Route im Tunnel an, inkl. DNS-Eintrag.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Name oder ID des Tunnels."
+        },
+        "hostname": {
+          "name": "Hostname",
+          "description": "Öffentlicher Hostname der Route, z.B. app.example.com."
+        },
+        "service": {
+          "name": "Service",
+          "description": "Ziel, z.B. http://192.168.1.20:8080."
+        },
+        "path": {
+          "name": "Pfad",
+          "description": "Optionaler Pfad-Regex, z.B. ^/api."
+        },
+        "no_tls_verify": {
+          "name": "TLS nicht prüfen",
+          "description": "Zertifikat des Ziels nicht prüfen (selbstsigniert)."
+        },
+        "http_host_header": {
+          "name": "HTTP-Host-Header",
+          "description": "Host-Header gegenüber dem Ziel überschreiben. Leer entfernt ihn."
+        },
+        "origin_server_name": {
+          "name": "Origin Server Name (SNI)",
+          "description": "Hostname für die TLS-Verbindung zum Ziel. Leer entfernt ihn."
+        },
+        "manage_dns": {
+          "name": "DNS verwalten",
+          "description": "CNAME auf den Tunnel automatisch anlegen bzw. umziehen."
+        },
+        "overwrite_dns": {
+          "name": "DNS überschreiben",
+          "description": "Vorhandenen DNS-Eintrag (anderer Tunnel/IP) überschreiben."
+        }
+      }
+    },
+    "update_route": {
+      "name": "Route ändern",
+      "description": "Ändert eine bestehende Route. Nicht angegebene Felder bleiben unverändert.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Name oder ID des Tunnels."
+        },
+        "hostname": {
+          "name": "Hostname",
+          "description": "Öffentlicher Hostname der Route, z.B. app.example.com."
+        },
+        "path": {
+          "name": "Pfad",
+          "description": "Optionaler Pfad-Regex, z.B. ^/api."
+        },
+        "new_hostname": {
+          "name": "Neuer Hostname",
+          "description": "Route umbenennen; DNS wird mitgezogen."
+        },
+        "new_path": {
+          "name": "Neuer Pfad",
+          "description": "Pfad ändern. Leer entfernt ihn."
+        },
+        "service": {
+          "name": "Service",
+          "description": "Ziel, z.B. http://192.168.1.20:8080."
+        },
+        "no_tls_verify": {
+          "name": "TLS nicht prüfen",
+          "description": "Zertifikat des Ziels nicht prüfen (selbstsigniert)."
+        },
+        "http_host_header": {
+          "name": "HTTP-Host-Header",
+          "description": "Host-Header gegenüber dem Ziel überschreiben. Leer entfernt ihn."
+        },
+        "origin_server_name": {
+          "name": "Origin Server Name (SNI)",
+          "description": "Hostname für die TLS-Verbindung zum Ziel. Leer entfernt ihn."
+        },
+        "manage_dns": {
+          "name": "DNS verwalten",
+          "description": "CNAME auf den Tunnel automatisch anlegen bzw. umziehen."
+        },
+        "overwrite_dns": {
+          "name": "DNS überschreiben",
+          "description": "Vorhandenen DNS-Eintrag (anderer Tunnel/IP) überschreiben."
+        }
+      }
+    },
+    "delete_route": {
+      "name": "Route löschen",
+      "description": "Löscht eine Route und ihren DNS-Eintrag.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Name oder ID des Tunnels."
+        },
+        "hostname": {
+          "name": "Hostname",
+          "description": "Öffentlicher Hostname der Route, z.B. app.example.com."
+        },
+        "path": {
+          "name": "Pfad",
+          "description": "Optionaler Pfad-Regex, z.B. ^/api."
+        },
+        "keep_dns": {
+          "name": "DNS behalten",
+          "description": "DNS-Eintrag nicht löschen."
+        }
+      }
+    },
+    "move_route": {
+      "name": "Route verschieben",
+      "description": "Ändert die Reihenfolge der Routen (die erste passende gewinnt).",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Name oder ID des Tunnels."
+        },
+        "hostname": {
+          "name": "Hostname",
+          "description": "Öffentlicher Hostname der Route, z.B. app.example.com."
+        },
+        "path": {
+          "name": "Pfad",
+          "description": "Optionaler Pfad-Regex, z.B. ^/api."
+        },
+        "direction": {
+          "name": "Richtung",
+          "description": "Route in der Reihenfolge nach oben oder unten schieben."
+        }
+      }
+    }
+  }
+}

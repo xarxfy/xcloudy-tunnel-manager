@@ -1,0 +1,602 @@
+/* xCloudy Tunnel Manager – Lovelace card
+ * Shows the routes of a Cloudflare tunnel and lets you add, edit, reorder and delete them.
+ * Shipped and auto-loaded by the xcloudy integration.
+ */
+(() => {
+  const CARD_VERSION = "1.0.0";
+
+  const MDI = {
+    cloud: "M6.5,20Q4.22,20 2.61,18.43Q1,16.85 1,14.58Q1,12.63 2.17,11.1Q3.35,9.57 5.25,9.15Q5.88,6.85 7.75,5.43Q9.63,4 12,4Q14.93,4 16.96,6.04Q19,8.07 19,11Q20.73,11.2 21.86,12.5Q23,13.78 23,15.5Q23,17.38 21.69,18.69Q20.38,20 18.5,20Z",
+    plus: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
+    open: "M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z",
+    chevron: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",
+    alert: "M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z",
+    close: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
+    search: "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z",
+    up: "M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z",
+    down: "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z",
+  };
+  const icon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${MDI[name]}"/></svg>`;
+
+  const I18N = {
+    de: {
+      add: "Route hinzufügen", newRoute: "Neue Route", editRoute: "Route bearbeiten",
+      hostname: "Hostname", path: "Pfad", pathPh: "optional, z.B. ^/api", service: "Service",
+      serviceHint: "z.B. http://192.168.1.20:8080 oder https://10.0.0.2:8006",
+      noTls: "TLS-Zertifikat nicht prüfen", noTlsHint: "Für selbstsignierte Zertifikate",
+      advanced: "Erweitert", hostHeader: "HTTP-Host-Header", sni: "Origin Server Name (SNI)", unchanged: "unverändert",
+      manageDns: "DNS-Eintrag automatisch verwalten", overwriteDns: "Bestehenden DNS-Eintrag überschreiben",
+      overwriteHint: "Nötig, wenn der Hostname schon auf einen anderen Tunnel oder eine IP zeigt.",
+      save: "Speichern", cancel: "Abbrechen", delete: "Löschen", deleteRoute: "Route löschen",
+      confirmDelete: "Route löschen?", confirmText: "{route} wird aus dem Tunnel entfernt. Der DNS-Eintrag wird ebenfalls gelöscht.",
+      keepDns: "DNS-Eintrag behalten", order: "Reihenfolge", up: "Nach oben", down: "Nach unten",
+      saved: "Route gespeichert", deleted: "Route gelöscht", moved: "Reihenfolge geändert",
+      empty: "Noch keine Routen", emptyHint: "Lege mit + die erste Route an.", noMatch: "Keine Treffer",
+      search: "Suchen", others: "Alle übrigen Anfragen", connections: "Verbindungen", connection: "Verbindung",
+      localWarn: "Dieser Tunnel wird lokal per config.yml verwaltet – Änderungen hier greifen nicht.",
+      noEntity: "Keine xCloudy-Routen-Entität gefunden. Ist die Integration eingerichtet?",
+      invalidHost: "Bitte einen gültigen Hostnamen angeben, z.B. app.example.com.",
+      invalidService: "Der Service braucht ein Schema, z.B. http://192.168.1.20:8080.",
+      openSite: "Im Browser öffnen", tlsTag: "TLS ungeprüft",
+      status: { healthy: "Online", degraded: "Eingeschränkt", down: "Offline", inactive: "Inaktiv" },
+      edEntity: "Tunnel", edTitle: "Titel (optional)", edSearch: "Suchfeld anzeigen",
+    },
+    en: {
+      add: "Add route", newRoute: "New route", editRoute: "Edit route",
+      hostname: "Hostname", path: "Path", pathPh: "optional, e.g. ^/api", service: "Service",
+      serviceHint: "e.g. http://192.168.1.20:8080 or https://10.0.0.2:8006",
+      noTls: "Skip TLS verification", noTlsHint: "For self-signed certificates",
+      advanced: "Advanced", hostHeader: "HTTP Host header", sni: "Origin server name (SNI)", unchanged: "unchanged",
+      manageDns: "Manage DNS record automatically", overwriteDns: "Overwrite existing DNS record",
+      overwriteHint: "Required if the hostname already points to another tunnel or an IP.",
+      save: "Save", cancel: "Cancel", delete: "Delete", deleteRoute: "Delete route",
+      confirmDelete: "Delete route?", confirmText: "{route} will be removed from the tunnel. Its DNS record is deleted as well.",
+      keepDns: "Keep DNS record", order: "Order", up: "Move up", down: "Move down",
+      saved: "Route saved", deleted: "Route deleted", moved: "Order changed",
+      empty: "No routes yet", emptyHint: "Use + to add the first route.", noMatch: "No matches",
+      search: "Search", others: "All other requests", connections: "connections", connection: "connection",
+      localWarn: "This tunnel is managed locally via config.yml – changes made here have no effect.",
+      noEntity: "No xCloudy routes entity found. Is the integration set up?",
+      invalidHost: "Please enter a valid hostname, e.g. app.example.com.",
+      invalidService: "The service needs a scheme, e.g. http://192.168.1.20:8080.",
+      openSite: "Open in browser", tlsTag: "TLS unverified",
+      status: { healthy: "Healthy", degraded: "Degraded", down: "Down", inactive: "Inactive" },
+      edEntity: "Tunnel", edTitle: "Title (optional)", edSearch: "Show search field",
+    },
+  };
+
+  const HOST_RE = /^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/i;
+  const SVC_RE = /^((https?|ssh|tcp|rdp|smb|unix|unix\+tls|socks5?):\/\/\S+|http_status:\d{3}|hello_world|bastion)$/i;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const routeSensors = (hass) =>
+    Object.keys(hass?.states || {}).filter((eid) => {
+      if (!eid.startsWith("sensor.")) return false;
+      const a = hass.states[eid].attributes || {};
+      const platformOk = !hass.entities || !hass.entities[eid] || hass.entities[eid].platform === "xcloudy";
+      return platformOk && typeof a.tunnel_id === "string" && Array.isArray(a.routes);
+    });
+
+  const lang = (hass) => ((hass?.locale?.language || hass?.language || "en").toLowerCase().startsWith("de") ? "de" : "en");
+
+  /* ------------------------------------------------------------------ styles */
+  const STYLE = `
+    :host { display: block; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .ic { width: 20px; height: 20px; fill: currentColor; flex: none; }
+    ha-card { overflow: hidden; }
+    .header { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
+    .badge { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none;
+      background: color-mix(in srgb, var(--xc-status) 18%, transparent); color: var(--xc-status); }
+    .titles { flex: 1; min-width: 0; }
+    .title { font-size: 16px; font-weight: 500; line-height: 1.3; color: var(--primary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .subtitle { font-size: 13px; color: var(--secondary-text-color); display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--xc-status); }
+    .icon-btn { border: 0; background: none; color: var(--primary-text-color); width: 40px; height: 40px; border-radius: 50%;
+      display: grid; place-items: center; cursor: pointer; flex: none; transition: background-color 150ms, transform 100ms; }
+    .icon-btn:hover { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+    .icon-btn:active { transform: scale(.94); }
+    .icon-btn.primary { background: var(--primary-color); color: var(--text-primary-color, #fff); width: 36px; height: 36px; }
+    .icon-btn.primary:hover { filter: brightness(1.08); }
+    .warn { margin: 4px 16px 8px; padding: 10px 12px; border-radius: 10px; display: flex; gap: 8px; font-size: 13px;
+      background: color-mix(in srgb, var(--warning-color, #ff9800) 15%, transparent); color: var(--primary-text-color); }
+    .warn .ic { color: var(--warning-color, #ff9800); width: 18px; height: 18px; }
+    .search { margin: 4px 16px 8px; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 38px; border-radius: 10px;
+      background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); color: var(--secondary-text-color); }
+    .search .ic { width: 18px; height: 18px; }
+    .search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: inherit; font-size: 14px; color: var(--primary-text-color); }
+    ul { list-style: none; margin: 0; padding: 0 0 8px; }
+    li.row { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 16px; min-height: 56px; cursor: pointer; position: relative;
+      transition: background-color 150ms; -webkit-tap-highlight-color: transparent; }
+    li.row:hover { background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
+    li.row:active { background: color-mix(in srgb, var(--primary-text-color) 9%, transparent); transition: none; }
+    li.row:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+    li.row + li.row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--divider-color); }
+    .main { flex: 1; min-width: 0; }
+    .host { font-size: 14px; font-weight: 500; color: var(--primary-text-color); display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+    .host span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip { font: 500 11px/1.6 var(--code-font-family, ui-monospace, Menlo, monospace); padding: 0 6px; border-radius: 5px; flex: none;
+      background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); color: var(--secondary-text-color); }
+    .svc { font: 12.5px/1.5 var(--code-font-family, ui-monospace, Menlo, monospace); color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .tag { font-size: 11px; font-weight: 500; padding: 0 7px; line-height: 18px; border-radius: 9px;
+      background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); }
+    .open { color: var(--secondary-text-color); width: 34px; height: 34px; }
+    .open .ic { width: 18px; height: 18px; }
+    .chev { color: var(--disabled-text-color, var(--secondary-text-color)); width: 18px; height: 18px; }
+    .empty { padding: 24px 16px 28px; text-align: center; color: var(--secondary-text-color); font-size: 14px; }
+    .empty b { display: block; color: var(--primary-text-color); font-weight: 500; margin-bottom: 2px; }
+    .footer { padding: 0 16px 14px; font-size: 12px; color: var(--secondary-text-color); }
+    .footer code { font-family: var(--code-font-family, ui-monospace, Menlo, monospace); }
+
+    /* ------------------------------------------------ dialog */
+    dialog { border: 0; padding: 0; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto;
+      background: var(--ha-card-background, var(--card-background-color, #fff)); color: var(--primary-text-color);
+      border-radius: var(--ha-dialog-border-radius, 24px); box-shadow: 0 24px 64px rgba(0,0,0,.3);
+      opacity: 0; transform: translateY(24px) scale(.98);
+      transition: opacity 250ms cubic-bezier(.32,.72,0,1), transform 400ms cubic-bezier(.32,.72,0,1), overlay 400ms allow-discrete, display 400ms allow-discrete; }
+    dialog[open] { opacity: 1; transform: none; }
+    @starting-style { dialog[open] { opacity: 0; transform: translateY(24px) scale(.98); } }
+    dialog::backdrop { background: rgba(0,0,0,0); transition: background-color 300ms, overlay 300ms allow-discrete, display 300ms allow-discrete; }
+    dialog[open]::backdrop { background: var(--dialog-backdrop-color, rgba(0,0,0,.32)); }
+    @starting-style { dialog[open]::backdrop { background: rgba(0,0,0,0); } }
+    @media (max-width: 600px) {
+      dialog { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 24px 24px 0 0; transform: translateY(100%); }
+      dialog[open] { transform: none; }
+      @starting-style { dialog[open] { transform: translateY(100%); } }
+    }
+    .d-head { display: flex; align-items: center; gap: 8px; padding: 18px 12px 6px 24px; }
+    .d-head h2 { flex: 1; margin: 0; font-size: 22px; font-weight: 400; line-height: 1.3; }
+    .d-sub { padding: 0 24px; margin-top: -2px; font-size: 13px; color: var(--secondary-text-color); }
+    .d-body { padding: 12px 24px 8px; }
+    .field { display: block; margin-top: 14px; }
+    .field > span { display: block; font-size: 12px; font-weight: 500; color: var(--secondary-text-color); margin: 0 0 4px 2px; }
+    .field input[type=text] { width: 100%; height: 48px; padding: 0 14px; border-radius: 10px; font: inherit; font-size: 15px;
+      border: 1px solid var(--divider-color); background: var(--secondary-background-color, transparent); color: var(--primary-text-color); outline: none;
+      transition: border-color 150ms, box-shadow 150ms; }
+    .field input[type=text]:focus { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color); }
+    .field.invalid input[type=text] { border-color: var(--error-color); box-shadow: 0 0 0 1px var(--error-color); }
+    .field .hint { font-size: 12px; color: var(--secondary-text-color); margin: 4px 0 0 2px; }
+    .field .err { font-size: 12px; color: var(--error-color); margin: 4px 0 0 2px; }
+    .field .err:empty { display: none; }
+    .row2 { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
+    @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
+    .toggle { display: flex; align-items: center; gap: 12px; margin-top: 16px; cursor: pointer; }
+    .toggle .txt { flex: 1; font-size: 15px; }
+    .toggle .txt small { display: block; font-size: 12px; color: var(--secondary-text-color); }
+    .switch { appearance: none; margin: 0; flex: none; width: 44px; height: 26px; border-radius: 13px; position: relative; cursor: pointer;
+      background: color-mix(in srgb, var(--primary-text-color) 22%, transparent); transition: background-color 200ms; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform 250ms cubic-bezier(.32,.72,0,1); }
+    .switch:checked { background: var(--switch-checked-track-color, var(--primary-color)); }
+    .switch:checked::after { transform: translateX(18px); }
+    .switch:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+    details { margin-top: 18px; border-top: 1px solid var(--divider-color); padding-top: 10px; }
+    summary { cursor: pointer; font-size: 14px; font-weight: 500; color: var(--secondary-text-color); padding: 4px 0; list-style: none; display: flex; align-items: center; gap: 6px; }
+    summary::-webkit-details-marker { display: none; }
+    summary .ic { width: 18px; height: 18px; transition: transform 250ms; }
+    details[open] summary .ic { transform: rotate(90deg); }
+    .order { display: flex; align-items: center; gap: 6px; margin-top: 18px; font-size: 14px; color: var(--secondary-text-color); }
+    .order .label { flex: 1; }
+    .order .icon-btn { width: 36px; height: 36px; border: 1px solid var(--divider-color); }
+    .order .icon-btn:disabled { opacity: .35; cursor: default; }
+    .order .ic { width: 18px; height: 18px; }
+    .error-box { margin-top: 16px; padding: 10px 12px; border-radius: 10px; font-size: 13px; white-space: pre-line;
+      background: color-mix(in srgb, var(--error-color) 12%, transparent); color: var(--error-color); }
+    .error-box:empty { display: none; }
+    .d-actions { display: flex; align-items: center; gap: 8px; padding: 16px 24px 20px; }
+    .d-actions .spacer { flex: 1; }
+    .btn { border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; height: 40px; padding: 0 18px; border-radius: 20px;
+      background: none; color: var(--primary-color); position: relative; transition: background-color 150ms, transform 100ms; }
+    .btn:hover { background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+    .btn:active:not(:disabled) { transform: scale(.97); }
+    .btn.filled { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+    .btn.filled:hover { filter: brightness(1.08); }
+    .btn.danger { color: var(--error-color); }
+    .btn.danger:hover { background: color-mix(in srgb, var(--error-color) 10%, transparent); }
+    .btn.danger.filled { background: var(--error-color); color: #fff; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.loading { color: transparent !important; }
+    .btn.loading::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid var(--primary-color); border-right-color: transparent; animation: spin .8s linear infinite; }
+    .btn.filled.loading::after { border-color: #fff; border-right-color: transparent; }
+    .btn.danger.loading::after { border-color: var(--error-color); border-right-color: transparent; }
+    .btn.danger.filled.loading::after { border-color: #fff; border-right-color: transparent; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .confirm-text { font-size: 14px; line-height: 1.5; color: var(--secondary-text-color); margin: 4px 0 0; }
+    .confirm-text code { color: var(--primary-text-color); font-family: var(--code-font-family, ui-monospace, Menlo, monospace); }
+    @media (prefers-reduced-motion: reduce) {
+      dialog, dialog[open] { transform: none !important; transition-property: opacity, overlay, display; }
+      @starting-style { dialog[open] { transform: none !important; } }
+    }
+  `;
+
+  /* ================================================================== card */
+  class XCloudyCard extends HTMLElement {
+    static getConfigElement() { return document.createElement("xcloudy-card-editor"); }
+    static getStubConfig(hass) { return { entity: routeSensors(hass)[0] || "" }; }
+
+    setConfig(config) {
+      this._config = { show_search: "auto", ...config };
+      this._built && this._renderList(true);
+    }
+
+    set hass(hass) {
+      const first = !this._hass;
+      this._hass = hass;
+      if (!this._built) this._build();
+      const st = this._stateObj();
+      if (first || st !== this._lastState || this._lastLang !== lang(hass)) {
+        this._lastState = st;
+        this._renderList(this._lastLang !== lang(hass));
+      }
+    }
+
+    getCardSize() { return 2 + Math.min(this._routes().length, 8); }
+    getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto", min_rows: 2 }; }
+
+    _t(key, vars) {
+      let s = (I18N[lang(this._hass)] || I18N.en)[key] ?? I18N.en[key] ?? key;
+      if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+      return s;
+    }
+    _entityId() { return this._config?.entity || routeSensors(this._hass)[0]; }
+    _stateObj() { const id = this._entityId(); return id ? this._hass?.states[id] : undefined; }
+    _attrs() { return this._stateObj()?.attributes || {}; }
+    _routes() { return this._attrs().routes || []; }
+
+    /* -------------------------------------------------------- build static DOM once */
+    _build() {
+      this._built = true;
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = `
+        <style>${STYLE}</style>
+        <ha-card>
+          <div class="header">
+            <div class="badge">${icon("cloud")}</div>
+            <div class="titles"><div class="title" id="title"></div><div class="subtitle" id="subtitle"></div></div>
+            <button class="icon-btn primary" id="add">${icon("plus")}</button>
+          </div>
+          <div class="warn" id="warn" hidden>${icon("alert")}<span id="warnText"></span></div>
+          <label class="search" id="searchBox" hidden>${icon("search")}<input id="search" type="search"></label>
+          <ul id="list"></ul>
+          <div class="footer" id="footer"></div>
+        </ha-card>
+
+        <dialog id="dlg">
+          <form id="form" method="dialog" novalidate>
+            <div class="d-head"><h2 id="dTitle"></h2><button type="button" class="icon-btn" id="dClose">${icon("close")}</button></div>
+            <div class="d-sub" id="dSub"></div>
+
+            <div id="viewEdit">
+              <div class="d-body">
+                <div class="row2">
+                  <label class="field" id="fHost"><span id="lHost"></span><input type="text" id="host" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="app.example.com"><div class="err" id="eHost"></div></label>
+                  <label class="field"><span id="lPath"></span><input type="text" id="path" autocapitalize="off" spellcheck="false"></label>
+                </div>
+                <label class="field" id="fSvc"><span id="lSvc"></span><input type="text" id="svc" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="http://192.168.1.20:8080"><div class="err" id="eSvc"></div><div class="hint" id="hSvc"></div></label>
+                <label class="toggle"><span class="txt"><span id="lTls"></span><small id="hTls"></small></span><input type="checkbox" class="switch" id="tls"></label>
+                <details id="adv">
+                  <summary>${icon("chevron")}<span id="lAdv"></span></summary>
+                  <label class="field"><span id="lHH"></span><input type="text" id="hh" autocapitalize="off" spellcheck="false"></label>
+                  <label class="field"><span id="lSni"></span><input type="text" id="sni" autocapitalize="off" spellcheck="false"></label>
+                  <label class="toggle"><span class="txt" id="lDns"></span><input type="checkbox" class="switch" id="dns"></label>
+                  <label class="toggle"><span class="txt"><span id="lOw"></span><small id="hOw"></small></span><input type="checkbox" class="switch" id="ow"></label>
+                </details>
+                <div class="order" id="order"><span class="label" id="lOrder"></span>
+                  <button type="button" class="icon-btn" id="mvUp">${icon("up")}</button>
+                  <button type="button" class="icon-btn" id="mvDown">${icon("down")}</button>
+                </div>
+                <div class="error-box" id="err" role="alert"></div>
+              </div>
+              <div class="d-actions">
+                <button type="button" class="btn danger" id="del"></button>
+                <span class="spacer"></span>
+                <button type="button" class="btn" id="cancel"></button>
+                <button type="submit" class="btn filled" id="save"></button>
+              </div>
+            </div>
+
+            <div id="viewConfirm" hidden>
+              <div class="d-body">
+                <p class="confirm-text" id="cText"></p>
+                <label class="toggle"><span class="txt" id="lKeep"></span><input type="checkbox" class="switch" id="keep"></label>
+                <div class="error-box" id="cErr" role="alert"></div>
+              </div>
+              <div class="d-actions">
+                <span class="spacer"></span>
+                <button type="button" class="btn" id="cCancel"></button>
+                <button type="button" class="btn danger filled" id="cOk"></button>
+              </div>
+            </div>
+          </form>
+        </dialog>`;
+
+      const $ = (id) => root.getElementById(id);
+      this.$ = $;
+      $("add").addEventListener("click", () => this._openEditor(null));
+      $("search").addEventListener("input", () => this._renderList());
+      $("list").addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        const row = e.target.closest("li.row");
+        if (row) this._openEditor(this._routes()[+row.dataset.i]);
+      });
+      $("list").addEventListener("keydown", (e) => {
+        const row = e.target.closest("li.row");
+        if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); this._openEditor(this._routes()[+row.dataset.i]); }
+      });
+      $("dClose").addEventListener("click", () => $("dlg").close());
+      $("cancel").addEventListener("click", () => $("dlg").close());
+      $("dlg").addEventListener("click", (e) => {            // tap on backdrop closes
+        const r = $("dlg").getBoundingClientRect();
+        if (e.target === $("dlg") && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("dlg").close();
+      });
+      $("form").addEventListener("submit", (e) => { e.preventDefault(); this._save(); });
+      for (const id of ["host", "svc"]) {
+        $(id).addEventListener("input", () => this._validate(false));
+        $(id).addEventListener("blur", () => { if ($(id).value) { $(id).dataset.touched = "1"; this._validate(false); } });
+      }
+      $("del").addEventListener("click", () => this._showConfirm(true));
+      $("cCancel").addEventListener("click", () => this._showConfirm(false));
+      $("cOk").addEventListener("click", () => this._delete());
+      $("mvUp").addEventListener("click", () => this._move("up"));
+      $("mvDown").addEventListener("click", () => this._move("down"));
+    }
+
+    _applyStaticTexts() {
+      const $ = this.$, t = (k) => this._t(k);
+      $("add").title = t("add"); $("add").setAttribute("aria-label", t("add"));
+      $("search").placeholder = t("search");
+      $("lHost").textContent = t("hostname"); $("lPath").textContent = t("path"); $("path").placeholder = t("pathPh");
+      $("lSvc").textContent = t("service"); $("hSvc").textContent = t("serviceHint");
+      $("lTls").textContent = t("noTls"); $("hTls").textContent = t("noTlsHint");
+      $("lAdv").textContent = t("advanced"); $("lHH").textContent = t("hostHeader"); $("lSni").textContent = t("sni");
+      $("hh").placeholder = t("unchanged"); $("sni").placeholder = t("unchanged");
+      $("lDns").textContent = t("manageDns"); $("lOw").textContent = t("overwriteDns"); $("hOw").textContent = t("overwriteHint");
+      $("lOrder").textContent = t("order"); $("mvUp").title = t("up"); $("mvDown").title = t("down");
+      $("mvUp").setAttribute("aria-label", t("up")); $("mvDown").setAttribute("aria-label", t("down"));
+      $("del").textContent = t("delete"); $("cancel").textContent = t("cancel"); $("save").textContent = t("save");
+      $("lKeep").textContent = t("keepDns"); $("cCancel").textContent = t("cancel"); $("cOk").textContent = t("delete");
+      $("dClose").setAttribute("aria-label", t("cancel"));
+    }
+
+    /* -------------------------------------------------------- card content */
+    _renderList(texts = false) {
+      if (!this._built || !this._hass) return;
+      const $ = this.$;
+      if (texts || !this._textsDone) { this._applyStaticTexts(); this._textsDone = true; this._lastLang = lang(this._hass); }
+      const st = this._stateObj();
+      if (!st) {
+        $("title").textContent = this._config?.title || "xCloudy";
+        $("subtitle").textContent = "";
+        $("add").hidden = true; $("searchBox").hidden = true; $("warn").hidden = true; $("footer").textContent = "";
+        $("list").innerHTML = `<li class="empty">${esc(this._t("noEntity"))}</li>`;
+        return;
+      }
+      const a = st.attributes;
+      const status = a.tunnel_status || "unknown";
+      const color = { healthy: "var(--success-color, #43a047)", degraded: "var(--warning-color, #ff9800)",
+        down: "var(--error-color, #db4437)", inactive: "var(--error-color, #db4437)" }[status] || "var(--disabled-text-color, #9e9e9e)";
+      this.style.setProperty("--xc-status", color);
+      $("add").hidden = st.state === "unavailable";
+      $("title").textContent = this._config.title || a.tunnel_name || "xCloudy";
+      const conns = a.connections ?? 0;
+      $("subtitle").innerHTML = `<span class="dot"></span>${esc((I18N[lang(this._hass)].status[status]) || status)} · ${conns} ${esc(this._t(conns === 1 ? "connection" : "connections"))}`;
+      $("warn").hidden = !a.config_src || a.config_src === "cloudflare";
+      $("warnText").textContent = this._t("localWarn");
+
+      const routes = a.routes || [];
+      const showSearch = this._config.show_search === true || (this._config.show_search === "auto" && routes.length > 6);
+      $("searchBox").hidden = !showSearch;
+      const q = showSearch ? $("search").value.trim().toLowerCase() : "";
+      const shown = routes.map((r, i) => [r, i]).filter(([r]) => !q || `${r.hostname} ${r.service} ${r.path || ""}`.toLowerCase().includes(q));
+
+      if (!routes.length) {
+        $("list").innerHTML = `<li class="empty"><b>${esc(this._t("empty"))}</b>${esc(this._t("emptyHint"))}</li>`;
+      } else if (!shown.length) {
+        $("list").innerHTML = `<li class="empty">${esc(this._t("noMatch"))}</li>`;
+      } else {
+        $("list").innerHTML = shown.map(([r, i]) => {
+          const tags = [];
+          if (r.no_tls_verify) tags.push(this._t("tlsTag"));
+          if (r.http_host_header) tags.push(`Host: ${r.http_host_header}`);
+          if (r.origin_server_name) tags.push(`SNI: ${r.origin_server_name}`);
+          const url = `https://${r.hostname}${r.path && !/[\^$*+?\\[\]()|]/.test(r.path) ? r.path : ""}`;
+          return `<li class="row" data-i="${i}" tabindex="0" role="button" aria-label="${esc(r.hostname)}">
+              <div class="main">
+                <div class="host"><span>${esc(r.hostname)}</span>${r.path ? `<span class="chip">${esc(r.path)}</span>` : ""}</div>
+                <div class="svc">${esc(r.service)}</div>
+                ${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>` : ""}
+              </div>
+              <a class="icon-btn open" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(this._t("openSite"))}" aria-label="${esc(this._t("openSite"))}">${icon("open")}</a>
+              ${icon("chevron", "chev")}
+            </li>`;
+        }).join("");
+      }
+      $("footer").innerHTML = a.catch_all ? `${esc(this._t("others"))} → <code>${esc(a.catch_all)}</code>` : "";
+    }
+
+    /* -------------------------------------------------------- dialog */
+    _openEditor(route) {
+      const $ = this.$;
+      this._editing = route || null;
+      this._applyStaticTexts();
+      $("dTitle").textContent = this._t(route ? "editRoute" : "newRoute");
+      $("dSub").textContent = this._attrs().tunnel_name || "";
+      $("host").value = route?.hostname || "";
+      $("path").value = route?.path || "";
+      $("svc").value = route?.service || "";
+      $("tls").checked = !!route?.no_tls_verify;
+      $("hh").value = route?.http_host_header || "";
+      $("sni").value = route?.origin_server_name || "";
+      $("dns").checked = true;
+      $("ow").checked = false;
+      $("adv").open = !!(route?.http_host_header || route?.origin_server_name);
+      delete $("host").dataset.touched; delete $("svc").dataset.touched;
+      $("err").textContent = "";
+      $("del").hidden = !route;
+      $("order").hidden = !route || this._routes().length < 2;
+      this._syncOrderButtons();
+      this._showConfirm(false);
+      this._validate(false);
+      $("dlg").showModal();
+      (route ? $("svc") : $("host")).focus();
+    }
+
+    _syncOrderButtons() {
+      if (!this._editing) return;
+      const routes = this._routes();
+      const i = routes.findIndex((r) => r.hostname === this._editing.hostname && (r.path || "") === (this._editing.path || ""));
+      this.$("mvUp").disabled = i <= 0;
+      this.$("mvDown").disabled = i < 0 || i >= routes.length - 1;
+    }
+
+    _showConfirm(on) {
+      const $ = this.$;
+      $("viewEdit").hidden = on;
+      $("viewConfirm").hidden = !on;
+      $("dTitle").textContent = on ? this._t("confirmDelete") : this._t(this._editing ? "editRoute" : "newRoute");
+      if (on) {
+        const r = this._editing;
+        $("cText").innerHTML = esc(this._t("confirmText", { route: "\u0000" })).replace("\u0000", `<code>${esc(r.hostname)}${r.path ? " " + esc(r.path) : ""}</code>`);
+        $("keep").checked = false;
+        $("cErr").textContent = "";
+        $("cCancel").focus();
+      }
+    }
+
+    _validate(all) {
+      const $ = this.$;
+      let ok = true;
+      for (const [id, re, msg, f] of [["host", HOST_RE, "invalidHost", "fHost"], ["svc", SVC_RE, "invalidService", "fSvc"]]) {
+        const valid = re.test($(id).value.trim());
+        const show = !valid && (all || $(id).dataset.touched);
+        $(id === "host" ? "eHost" : "eSvc").textContent = show ? this._t(msg) : "";
+        $(f).classList.toggle("invalid", !!show);
+        ok = ok && valid;
+      }
+      return ok;
+    }
+
+    async _call(service, data, btn, errEl) {
+      btn.disabled = true; btn.classList.add("loading"); errEl.textContent = "";
+      try {
+        await this._hass.callService("xcloudy", service, data);
+        return true;
+      } catch (err) {
+        errEl.textContent = await this._errorText(err);
+        return false;
+      } finally {
+        btn.disabled = false; btn.classList.remove("loading");
+      }
+    }
+
+    /** Backend errors carry a translation key – localize them in the user's HA language. */
+    async _errorText(err) {
+      try {
+        if (err?.translation_key && err.translation_domain === "xcloudy" && this._hass.loadBackendTranslation) {
+          const localize = await this._hass.loadBackendTranslation("exceptions", "xcloudy");
+          const msg = localize(`component.xcloudy.exceptions.${err.translation_key}.message`, err.translation_placeholders || {});
+          if (msg) return msg;
+        }
+      } catch (_) { /* fall back to the raw message */ }
+      return String(err?.message || err).replace(/^Validation error:\s*/, "");
+    }
+
+    _notify(key) {
+      this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this._t(key) }, bubbles: true, composed: true }));
+    }
+
+    async _save() {
+      const $ = this.$;
+      if (!this._validate(true)) { this.shadowRoot.querySelector(".field.invalid input")?.focus(); return; }
+      const tunnel = this._attrs().tunnel_id;
+      const fields = {
+        service: $("svc").value.trim(),
+        no_tls_verify: $("tls").checked,
+        http_host_header: $("hh").value.trim(),
+        origin_server_name: $("sni").value.trim(),
+        manage_dns: $("dns").checked,
+        overwrite_dns: $("ow").checked,
+      };
+      const r = this._editing;
+      const ok = r
+        ? await this._call("update_route", { tunnel, hostname: r.hostname, path: r.path || "",
+            new_hostname: $("host").value.trim(), new_path: $("path").value.trim(), ...fields }, $("save"), $("err"))
+        : await this._call("add_route", { tunnel, hostname: $("host").value.trim(), path: $("path").value.trim(), ...fields }, $("save"), $("err"));
+      if (ok) { $("dlg").close(); this._notify("saved"); }
+    }
+
+    async _delete() {
+      const $ = this.$, r = this._editing;
+      const ok = await this._call("delete_route", { tunnel: this._attrs().tunnel_id, hostname: r.hostname, path: r.path || "", keep_dns: $("keep").checked }, $("cOk"), $("cErr"));
+      if (ok) { $("dlg").close(); this._notify("deleted"); }
+    }
+
+    async _move(direction) {
+      const $ = this.$, r = this._editing;
+      const btn = direction === "up" ? $("mvUp") : $("mvDown");
+      const ok = await this._call("move_route", { tunnel: this._attrs().tunnel_id, hostname: r.hostname, path: r.path || "", direction }, btn, $("err"));
+      if (ok) {
+        // state arrives via websocket shortly; update buttons once it does
+        setTimeout(() => this._syncOrderButtons(), 400);
+        this._notify("moved");
+      }
+    }
+  }
+
+  /* ================================================================== editor */
+  class XCloudyCardEditor extends HTMLElement {
+    setConfig(config) { this._config = { ...config }; this._render(); }
+    set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._render(); }
+
+    _render() {
+      if (!this._hass || !this._config) return;
+      const L = I18N[lang(this._hass)];
+      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+      const sensors = routeSensors(this._hass);
+      const current = this._config.entity || sensors[0] || "";
+      this.shadowRoot.innerHTML = `
+        <style>
+          label { display: block; margin-bottom: 16px; font-size: 12px; font-weight: 500; color: var(--secondary-text-color); }
+          select, input[type=text] { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 44px; padding: 0 12px; border-radius: 8px;
+            border: 1px solid var(--divider-color); background: var(--secondary-background-color, transparent); color: var(--primary-text-color); font: inherit; font-size: 15px; }
+          .chk { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 400; color: var(--primary-text-color); }
+        </style>
+        <label>${esc(L.edEntity)}
+          <select id="entity">${sensors.map((eid) => {
+            const a = this._hass.states[eid].attributes;
+            return `<option value="${esc(eid)}" ${eid === current ? "selected" : ""}>${esc(a.tunnel_name || a.friendly_name || eid)} (${esc(eid)})</option>`;
+          }).join("")}</select>
+        </label>
+        <label>${esc(L.edTitle)}<input type="text" id="title" value="${esc(this._config.title || "")}"></label>
+        <label class="chk"><input type="checkbox" id="search" ${this._config.show_search === true ? "checked" : ""}> ${esc(L.edSearch)}</label>`;
+      const emit = () => {
+        const cfg = { ...this._config, entity: this.shadowRoot.getElementById("entity").value };
+        const title = this.shadowRoot.getElementById("title").value.trim();
+        if (title) cfg.title = title; else delete cfg.title;
+        if (this.shadowRoot.getElementById("search").checked) cfg.show_search = true; else delete cfg.show_search;
+        this._config = cfg;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true }));
+      };
+      this.shadowRoot.getElementById("entity").addEventListener("change", emit);
+      this.shadowRoot.getElementById("title").addEventListener("change", emit);
+      this.shadowRoot.getElementById("search").addEventListener("change", emit);
+    }
+  }
+
+  if (!customElements.get("xcloudy-card")) customElements.define("xcloudy-card", XCloudyCard);
+  if (!customElements.get("xcloudy-card-editor")) customElements.define("xcloudy-card-editor", XCloudyCardEditor);
+  window.customCards = window.customCards || [];
+  if (!window.customCards.some((c) => c.type === "xcloudy-card")) {
+    window.customCards.push({
+      type: "xcloudy-card",
+      name: "xCloudy Tunnel",
+      description: "Cloudflare-Tunnel-Routen anzeigen, anlegen, bearbeiten und löschen.",
+      preview: true,
+      documentationURL: "https://github.com/xarxfy/xcloudy-tunnel-manager",
+    });
+  }
+  console.info(`%c xCloudy Card %c ${CARD_VERSION} `, "background:#007aff;color:#fff;border-radius:4px 0 0 4px;padding:2px 6px", "background:#e5e5ea;color:#000;border-radius:0 4px 4px 0;padding:2px 6px");
+})();

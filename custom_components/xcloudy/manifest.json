@@ -1,0 +1,13 @@
+{
+  "domain": "xcloudy",
+  "name": "xCloudy Tunnel Manager",
+  "codeowners": ["@xarxfy"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend"],
+  "documentation": "https://github.com/xarxfy/xcloudy-tunnel-manager",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/xarxfy/xcloudy-tunnel-manager/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

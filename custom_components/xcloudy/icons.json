@@ -1,0 +1,16 @@
+{
+  "entity": {
+    "binary_sensor": { "connected": { "default": "mdi:cloud-off-outline", "state": { "on": "mdi:cloud-check-outline" } } },
+    "sensor": {
+      "status": { "default": "mdi:cloud-outline" },
+      "connections": { "default": "mdi:lan-connect" },
+      "routes": { "default": "mdi:routes" }
+    }
+  },
+  "services": {
+    "add_route": { "service": "mdi:plus-network-outline" },
+    "update_route": { "service": "mdi:pencil-outline" },
+    "delete_route": { "service": "mdi:delete-outline" },
+    "move_route": { "service": "mdi:swap-vertical" }
+  }
+}

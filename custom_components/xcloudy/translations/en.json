@@ -1,0 +1,242 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Cloudflare",
+        "description": "Create an API token at {url} with **Account › Cloudflare Tunnel › Edit**, **Zone › DNS › Edit** and **Zone › Zone › Read**.",
+        "data": {
+          "api_token": "API token"
+        }
+      },
+      "account": {
+        "title": "Choose account",
+        "data": {
+          "account_id": "Account"
+        }
+      },
+      "account_manual": {
+        "title": "Account ID",
+        "description": "The token does not list any accounts. You find the account ID in the Cloudflare dashboard in the right column of a domain.",
+        "data": {
+          "account_id": "Account ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renew token",
+        "description": "The token for **{account}** is invalid or lacks permissions. Create a new one at {url}.",
+        "data": {
+          "api_token": "API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid token.",
+      "cannot_connect": "Cannot reach Cloudflare.",
+      "missing_permission": "The token lacks the “Cloudflare Tunnel” permission for this account.",
+      "invalid_account": "Account not found or not accessible."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "Token updated."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "name": "Connected"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "healthy": "Healthy",
+          "degraded": "Degraded",
+          "down": "Down",
+          "inactive": "Inactive"
+        }
+      },
+      "connections": {
+        "name": "Connections"
+      },
+      "routes": {
+        "name": "Routes"
+      }
+    }
+  },
+  "exceptions": {
+    "tunnel_not_found": {
+      "message": "Tunnel “{tunnel}” not found."
+    },
+    "route_exists": {
+      "message": "Route {hostname} already exists."
+    },
+    "route_not_found": {
+      "message": "Route {hostname} not found."
+    },
+    "invalid_hostname": {
+      "message": "Invalid hostname: {hostname}"
+    },
+    "invalid_service": {
+      "message": "Invalid service: {service} – expected e.g. http://192.168.1.20:8080"
+    },
+    "zone_not_found": {
+      "message": "No Cloudflare zone found for {hostname}."
+    },
+    "dns_conflict": {
+      "message": "DNS record {hostname} already exists ({target}). Use “Overwrite DNS” to replace it."
+    },
+    "auth_failed": {
+      "message": "Cloudflare token invalid or lacking permissions: {message}"
+    },
+    "api_error": {
+      "message": "Cloudflare API error: {message}"
+    }
+  },
+  "selector": {
+    "direction": {
+      "options": {
+        "up": "Up",
+        "down": "Down"
+      }
+    }
+  },
+  "services": {
+    "add_route": {
+      "name": "Add route",
+      "description": "Adds a route to the tunnel, including the DNS record.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Tunnel name or ID."
+        },
+        "hostname": {
+          "name": "Hostname",
+          "description": "Public hostname of the route, e.g. app.example.com."
+        },
+        "service": {
+          "name": "Service",
+          "description": "Origin, e.g. http://192.168.1.20:8080."
+        },
+        "path": {
+          "name": "Path",
+          "description": "Optional path regex, e.g. ^/api."
+        },
+        "no_tls_verify": {
+          "name": "No TLS verify",
+          "description": "Skip certificate verification of the origin (self-signed)."
+        },
+        "http_host_header": {
+          "name": "HTTP-Host-Header",
+          "description": "Override the Host header sent to the origin. Empty removes it."
+        },
+        "origin_server_name": {
+          "name": "Origin Server Name (SNI)",
+          "description": "Hostname used for TLS to the origin. Empty removes it."
+        },
+        "manage_dns": {
+          "name": "Manage DNS",
+          "description": "Create or move the CNAME to the tunnel automatically."
+        },
+        "overwrite_dns": {
+          "name": "Overwrite DNS",
+          "description": "Overwrite an existing DNS record (other tunnel/IP)."
+        }
+      }
+    },
+    "update_route": {
+      "name": "Update route",
+      "description": "Changes an existing route. Omitted fields stay unchanged.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Tunnel name or ID."
+        },
+        "hostname": {
+          "name": "Hostname",
+          "description": "Public hostname of the route, e.g. app.example.com."
+        },
+        "path": {
+          "name": "Path",
+          "description": "Optional path regex, e.g. ^/api."
+        },
+        "new_hostname": {
+          "name": "New hostname",
+          "description": "Rename the route; DNS follows."
+        },
+        "new_path": {
+          "name": "New path",
+          "description": "Change the path. Empty removes it."
+        },
+        "service": {
+          "name": "Service",
+          "description": "Origin, e.g. http://192.168.1.20:8080."
+        },
+        "no_tls_verify": {
+          "name": "No TLS verify",
+          "description": "Skip certificate verification of the origin (self-signed)."
+        },
+        "http_host_header": {
+          "name": "HTTP-Host-Header",
+          "description": "Override the Host header sent to the origin. Empty removes it."
+        },
+        "origin_server_name": {
+          "name": "Origin Server Name (SNI)",
+          "description": "Hostname used for TLS to the origin. Empty removes it."
+        },
+        "manage_dns": {
+          "name": "Manage DNS",
+          "description": "Create or move the CNAME to the tunnel automatically."
+        },
+        "overwrite_dns": {
+          "name": "Overwrite DNS",
+          "description": "Overwrite an existing DNS record (other tunnel/IP)."
+        }
+      }
+    },
+    "delete_route": {
+      "name": "Delete route",
+      "description": "Deletes a route and its DNS record.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Tunnel name or ID."
+        },
+        "hostname": {
+          "name": "Hostname",
+          "description": "Public hostname of the route, e.g. app.example.com."
+        },
+        "path": {
+          "name": "Path",
+          "description": "Optional path regex, e.g. ^/api."
+        },
+        "keep_dns": {
+          "name": "Keep DNS",
+          "description": "Do not delete the DNS record."
+        }
+      }
+    },
+    "move_route": {
+      "name": "Move route",
+      "description": "Changes the rule order (first match wins).",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Tunnel name or ID."
+        },
+        "hostname": {
+          "name": "Hostname",
+          "description": "Public hostname of the route, e.g. app.example.com."
+        },
+        "path": {
+          "name": "Path",
+          "description": "Optional path regex, e.g. ^/api."
+        },
+        "direction": {
+          "name": "Direction",
+          "description": "Move the route up or down in the rule order."
+        }
+      }
+    }
+  }
+}

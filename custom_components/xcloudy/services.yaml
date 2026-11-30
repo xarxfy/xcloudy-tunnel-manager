@@ -1,0 +1,126 @@
+add_route:
+  fields:
+    tunnel:
+      required: true
+      example: homelab
+      selector:
+        text:
+    hostname:
+      required: true
+      example: app.example.com
+      selector:
+        text:
+    service:
+      required: true
+      example: http://192.168.1.20:8080
+      selector:
+        text:
+    path:
+      example: ^/api
+      selector:
+        text:
+    no_tls_verify:
+      default: false
+      selector:
+        boolean:
+    http_host_header:
+      selector:
+        text:
+    origin_server_name:
+      selector:
+        text:
+    manage_dns:
+      default: true
+      selector:
+        boolean:
+    overwrite_dns:
+      default: false
+      selector:
+        boolean:
+
+update_route:
+  fields:
+    tunnel:
+      required: true
+      example: homelab
+      selector:
+        text:
+    hostname:
+      required: true
+      example: app.example.com
+      selector:
+        text:
+    path:
+      selector:
+        text:
+    new_hostname:
+      selector:
+        text:
+    new_path:
+      selector:
+        text:
+    service:
+      example: http://192.168.1.21:8080
+      selector:
+        text:
+    no_tls_verify:
+      selector:
+        boolean:
+    http_host_header:
+      selector:
+        text:
+    origin_server_name:
+      selector:
+        text:
+    manage_dns:
+      default: true
+      selector:
+        boolean:
+    overwrite_dns:
+      default: false
+      selector:
+        boolean:
+
+delete_route:
+  fields:
+    tunnel:
+      required: true
+      example: homelab
+      selector:
+        text:
+    hostname:
+      required: true
+      example: app.example.com
+      selector:
+        text:
+    path:
+      selector:
+        text:
+    keep_dns:
+      default: false
+      selector:
+        boolean:
+
+move_route:
+  fields:
+    tunnel:
+      required: true
+      example: homelab
+      selector:
+        text:
+    hostname:
+      required: true
+      example: app.example.com
+      selector:
+        text:
+    path:
+      selector:
+        text:
+    direction:
+      required: true
+      selector:
+        select:
+          options:
+            - "up"
+            - "down"
+          translation_key: direction
