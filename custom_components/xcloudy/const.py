@@ -6,10 +6,15 @@ import os
 from datetime import timedelta
 
 DOMAIN = "xcloudy"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 CONF_ACCOUNT_ID = "account_id"
 CONF_ACCOUNT_NAME = "account_name"
+CONF_CONTROL = "control"
+
+DEFAULT_KEY_FILE = "/config/.ssh/ha_cloudflared"
+DEFAULT_START = "systemctl start cloudflared"
+DEFAULT_STOP = "systemctl stop cloudflared"
 
 # Overridable for development/testing only.
 API_BASE = os.environ.get("XCLOUDY_API_BASE", "https://api.cloudflare.com/client/v4")

@@ -9,6 +9,18 @@ Verwalte die Routen (Public Hostnames) deiner **Cloudflare Tunnel** direkt aus H
 - **DNS inklusive**: Der CNAME auf `<tunnel-id>.cfargotunnel.com` wird automatisch angelegt, beim Umbenennen umgezogen und beim Löschen entfernt.
 - **Pro Tunnel ein Gerät** mit den Entitäten *Verbunden*, *Status*, *Verbindungen* und *Routen*. Neue Tunnel erscheinen automatisch.
 
+## Tunnel ein- und ausschalten
+
+Läuft `cloudflared` auf einem eigenen Rechner/LXC, kann Home Assistant ihn per SSH starten und stoppen:
+
+1. **Einstellungen → Geräte & Dienste → xCloudy → Konfigurieren**, Tunnel wählen.
+2. *Steuerung aktivieren*, SSH-Host, Benutzer und Pfad zum privaten Schlüssel eintragen (z.B. `/config/.ssh/ha_cloudflared`, ohne Passwort). Start-/Stopp-Befehl sind mit `systemctl start|stop cloudflared` vorbelegt.
+3. Beim Speichern wird die Verbindung getestet; der Host-Schlüssel wird beim ersten Verbinden gespeichert.
+
+Danach gibt es pro Tunnel den Schalter `switch.<tunnel>_tunnel`. Sein Zustand folgt dem echten Tunnel-Status bei Cloudflare; bis Cloudflare die Änderung meldet, zeigt er *Wird gestartet/gestoppt*. In der Karte erscheint der Schalter oben rechts – vor dem Ausschalten kommt eine Rückfrage.
+
+> **Achtung:** Erreichst du Home Assistant selbst über diesen Tunnel, sperrst du dich beim Ausschalten von unterwegs aus.
+
 ## Voraussetzungen
 
 - Home Assistant 2025.1 oder neuer
@@ -35,6 +47,16 @@ type: custom:xcloudy-card
 entity: sensor.homelab_routen   # Routen-Sensor des Tunnels
 title: Homelab                  # optional
 show_search: true               # optional, Standard: ab 7 Routen automatisch
+```
+
+### Aussehen des Dialogs
+
+Der Dialog der Karte ist milchig-transparent und übernimmt die Farben deines Themes. Im Theme anpassbar:
+
+```yaml
+xcloudy-dialog-opacity: 90%          # Deckkraft der Grundfläche (Standard 82%)
+xcloudy-dialog-blur: blur(28px)      # Weichzeichner, "none" zum Abschalten
+xcloudy-dialog-tint: rgba(…)         # Farbschleier über der Fläche
 ```
 
 ## Aktionen

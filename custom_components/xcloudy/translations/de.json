@@ -62,6 +62,11 @@
       "routes": {
         "name": "Routen"
       }
+    },
+    "switch": {
+      "tunnel": {
+        "name": "Tunnel"
+      }
     }
   },
   "exceptions": {
@@ -91,6 +96,9 @@
     },
     "api_error": {
       "message": "Cloudflare-API-Fehler: {message}"
+    },
+    "ssh_failed": {
+      "message": "SSH-Befehl fehlgeschlagen: {message}"
     }
   },
   "selector": {
@@ -237,6 +245,42 @@
           "description": "Route in der Reihenfolge nach oben oder unten schieben."
         }
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tunnel wählen",
+        "description": "Für welchen Tunnel möchtest du die Ein/Aus-Steuerung einrichten? ✓ = bereits eingerichtet.",
+        "data": {
+          "tunnel": "Tunnel"
+        }
+      },
+      "control": {
+        "title": "Steuerung: {tunnel}",
+        "description": "Home Assistant startet und stoppt `cloudflared` per SSH auf dem Rechner, auf dem der Tunnel läuft. Daraus entsteht ein Schalter; sein Zustand folgt dem echten Tunnel-Status bei Cloudflare.",
+        "data": {
+          "enabled": "Steuerung aktivieren",
+          "host": "SSH-Host",
+          "port": "Port",
+          "username": "Benutzer",
+          "key_file": "Privater Schlüssel (Pfad)",
+          "start_command": "Start-Befehl",
+          "stop_command": "Stopp-Befehl",
+          "test": "Verbindung beim Speichern testen"
+        },
+        "data_description": {
+          "key_file": "Pfad innerhalb von Home Assistant, z.B. /config/.ssh/ha_cloudflared. Der Schlüssel darf kein Passwort haben.",
+          "test": "Führt einmal `true` per SSH aus. Beim ersten Verbinden wird der Host-Schlüssel gespeichert."
+        }
+      }
+    },
+    "error": {
+      "ssh_failed": "SSH-Verbindung fehlgeschlagen: {error}",
+      "required": "Pflichtfeld"
+    },
+    "abort": {
+      "no_tunnels": "In diesem Account wurden keine Tunnel gefunden."
     }
   }
 }

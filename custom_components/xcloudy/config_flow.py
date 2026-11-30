@@ -8,10 +8,15 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_API_TOKEN
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -21,7 +26,16 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import CloudflareApi, CloudflareAuthError, CloudflareError
-from .const import CONF_ACCOUNT_ID, CONF_ACCOUNT_NAME, DOMAIN
+from .const import (
+    CONF_ACCOUNT_ID,
+    CONF_ACCOUNT_NAME,
+    CONF_CONTROL,
+    DEFAULT_KEY_FILE,
+    DEFAULT_START,
+    DEFAULT_STOP,
+    DOMAIN,
+)
+from .ssh import SshError, run_ssh
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +47,11 @@ TOKEN_SCHEMA = vol.Schema(
 
 class XCloudyConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return XCloudyOptionsFlow()
 
     def __init__(self) -> None:
         self._token: str = ""
@@ -134,4 +153,85 @@ class XCloudyConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=TOKEN_SCHEMA,
             errors=errors,
             description_placeholders={"account": entry.title, "url": TOKEN_URL},
+        )
+
+
+# ------------------------------------------------------------------ options: tunnel control via SSH
+
+CONTROL_KEYS = ("host", "port", "username", "key_file", "start_command", "stop_command")
+TEXT = TextSelector()
+
+
+class XCloudyOptionsFlow(OptionsFlow):
+    """Per tunnel: optional SSH control to start/stop cloudflared."""
+
+    def __init__(self) -> None:
+        self._tunnel_id: str | None = None
+        self._tunnels: dict[str, str] = {}
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        self._tunnels = {tid: d["tunnel"].get("name") or tid for tid, d in ((coordinator and coordinator.data) or {}).items()}
+        if not self._tunnels:
+            return self.async_abort(reason="no_tunnels")
+        if user_input is not None:
+            self._tunnel_id = user_input["tunnel"]
+            return await self.async_step_control()
+        if len(self._tunnels) == 1:
+            self._tunnel_id = next(iter(self._tunnels))
+            return await self.async_step_control()
+        controls = self.config_entry.options.get(CONF_CONTROL, {})
+        options = [
+            SelectOptionDict(value=tid, label=f"{name}  ✓" if tid in controls else name)
+            for tid, name in self._tunnels.items()
+        ]
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({vol.Required("tunnel"): SelectSelector(SelectSelectorConfig(options=options))}),
+        )
+
+    async def async_step_control(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        tid = self._tunnel_id
+        controls: dict[str, dict] = dict(self.config_entry.options.get(CONF_CONTROL, {}))
+        current: dict[str, Any] = {"enabled": tid in controls, **controls.get(tid, {})}
+        errors: dict[str, str] = {}
+        placeholders = {"tunnel": self._tunnels.get(tid, tid), "error": ""}
+
+        if user_input is not None:
+            if not user_input.get("enabled"):
+                controls.pop(tid, None)
+                return self.async_create_entry(data={**self.config_entry.options, CONF_CONTROL: controls})
+            control = {k: user_input.get(k) for k in CONTROL_KEYS}
+            control["port"] = int(control.get("port") or 22)
+            for key in ("host", "username", "key_file", "start_command", "stop_command"):
+                control[key] = (control.get(key) or "").strip()
+                if not control[key]:
+                    errors[key] = "required"
+            if not errors and user_input.get("test", True):
+                try:
+                    await run_ssh(self.hass, control, "true", timeout=20)
+                except SshError as err:
+                    errors["base"] = "ssh_failed"
+                    placeholders["error"] = str(err)
+            if not errors:
+                controls[tid] = control
+                return self.async_create_entry(data={**self.config_entry.options, CONF_CONTROL: controls})
+            current = {"enabled": True, **control}
+
+        schema = vol.Schema(
+            {
+                vol.Required("enabled", default=current.get("enabled", False)): BooleanSelector(),
+                vol.Optional("host", default=current.get("host", "")): TEXT,
+                vol.Optional("port", default=current.get("port", 22)): NumberSelector(
+                    NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)
+                ),
+                vol.Optional("username", default=current.get("username", "root")): TEXT,
+                vol.Optional("key_file", default=current.get("key_file", DEFAULT_KEY_FILE)): TEXT,
+                vol.Optional("start_command", default=current.get("start_command", DEFAULT_START)): TEXT,
+                vol.Optional("stop_command", default=current.get("stop_command", DEFAULT_STOP)): TEXT,
+                vol.Optional("test", default=True): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="control", data_schema=schema, errors=errors, description_placeholders=placeholders
         )

@@ -3,7 +3,7 @@
  * Shipped and auto-loaded by the xcloudy integration.
  */
 (() => {
-  const CARD_VERSION = "1.0.0";
+  const CARD_VERSION = "1.1.0";
 
   const MDI = {
     cloud: "M6.5,20Q4.22,20 2.61,18.43Q1,16.85 1,14.58Q1,12.63 2.17,11.1Q3.35,9.57 5.25,9.15Q5.88,6.85 7.75,5.43Q9.63,4 12,4Q14.93,4 16.96,6.04Q19,8.07 19,11Q20.73,11.2 21.86,12.5Q23,13.78 23,15.5Q23,17.38 21.69,18.69Q20.38,20 18.5,20Z",
@@ -21,7 +21,7 @@
   const I18N = {
     de: {
       add: "Route hinzufügen", newRoute: "Neue Route", editRoute: "Route bearbeiten",
-      hostname: "Hostname", path: "Pfad", pathPh: "optional, z.B. ^/api", service: "Service",
+      hostname: "Hostname", path: "Pfad", pathPh: "optional", service: "Service",
       serviceHint: "z.B. http://192.168.1.20:8080 oder https://10.0.0.2:8006",
       noTls: "TLS-Zertifikat nicht prüfen", noTlsHint: "Für selbstsignierte Zertifikate",
       advanced: "Erweitert", hostHeader: "HTTP-Host-Header", sni: "Origin Server Name (SNI)", unchanged: "unverändert",
@@ -40,10 +40,13 @@
       openSite: "Im Browser öffnen", tlsTag: "TLS ungeprüft",
       status: { healthy: "Online", degraded: "Eingeschränkt", down: "Offline", inactive: "Inaktiv" },
       edEntity: "Tunnel", edTitle: "Titel (optional)", edSearch: "Suchfeld anzeigen",
+      powerOn: "Tunnel einschalten", powerOff: "Tunnel ausschalten", confirmPowerOff: "Tunnel ausschalten?",
+      powerOffText: "cloudflared auf {host} wird gestoppt. Alle Routen dieses Tunnels sind dann nicht mehr erreichbar – auch Home Assistant, falls du es über diesen Tunnel aufrufst.",
+      switchOff: "Ausschalten", starting: "Wird gestartet …", stopping: "Wird gestoppt …",
     },
     en: {
       add: "Add route", newRoute: "New route", editRoute: "Edit route",
-      hostname: "Hostname", path: "Path", pathPh: "optional, e.g. ^/api", service: "Service",
+      hostname: "Hostname", path: "Path", pathPh: "optional", service: "Service",
       serviceHint: "e.g. http://192.168.1.20:8080 or https://10.0.0.2:8006",
       noTls: "Skip TLS verification", noTlsHint: "For self-signed certificates",
       advanced: "Advanced", hostHeader: "HTTP Host header", sni: "Origin server name (SNI)", unchanged: "unchanged",
@@ -62,6 +65,9 @@
       openSite: "Open in browser", tlsTag: "TLS unverified",
       status: { healthy: "Healthy", degraded: "Degraded", down: "Down", inactive: "Inactive" },
       edEntity: "Tunnel", edTitle: "Title (optional)", edSearch: "Show search field",
+      powerOn: "Turn tunnel on", powerOff: "Turn tunnel off", confirmPowerOff: "Turn tunnel off?",
+      powerOffText: "cloudflared on {host} will be stopped. All routes of this tunnel become unreachable – including Home Assistant if you access it through this tunnel.",
+      switchOff: "Turn off", starting: "Starting …", stopping: "Stopping …",
     },
   };
 
@@ -99,6 +105,11 @@
     .icon-btn:active { transform: scale(.94); }
     .icon-btn.primary { background: var(--primary-color); color: var(--text-primary-color, #fff); width: 36px; height: 36px; }
     .icon-btn.primary:hover { filter: brightness(1.08); }
+    .header .switch { margin-right: 4px; }
+    .header .switch:disabled { opacity: .5; cursor: default; }
+    .pending { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .35; } }
+    @media (prefers-reduced-motion: reduce) { .pending { animation: none; } }
     .warn { margin: 4px 16px 8px; padding: 10px 12px; border-radius: 10px; display: flex; gap: 8px; font-size: 13px;
       background: color-mix(in srgb, var(--warning-color, #ff9800) 15%, transparent); color: var(--primary-text-color); }
     .warn .ic { color: var(--warning-color, #ff9800); width: 18px; height: 18px; }
@@ -132,14 +143,21 @@
 
     /* ------------------------------------------------ dialog */
     dialog { border: 0; padding: 0; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto;
-      background: var(--ha-card-background, var(--card-background-color, #fff)); color: var(--primary-text-color);
-      border-radius: var(--ha-dialog-border-radius, 24px); box-shadow: 0 24px 64px rgba(0,0,0,.3);
+      /* frosted surface: theme colours, but always dense enough to read – themes can override via --xcloudy-dialog-* */
+      background:
+        linear-gradient(var(--xcloudy-dialog-tint, color-mix(in srgb, var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, #fff))) 55%, transparent)), transparent),
+        color-mix(in srgb, var(--primary-background-color, #fafafa) var(--xcloudy-dialog-opacity, 82%), transparent);
+      -webkit-backdrop-filter: var(--xcloudy-dialog-blur, blur(28px) saturate(160%));
+      backdrop-filter: var(--xcloudy-dialog-blur, blur(28px) saturate(160%));
+      color: var(--primary-text-color);
+      border: 1px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent);
+      border-radius: var(--ha-dialog-border-radius, 24px); box-shadow: 0 24px 64px rgba(0,0,0,.35);
       opacity: 0; transform: translateY(24px) scale(.98);
       transition: opacity 250ms cubic-bezier(.32,.72,0,1), transform 400ms cubic-bezier(.32,.72,0,1), overlay 400ms allow-discrete, display 400ms allow-discrete; }
     dialog[open] { opacity: 1; transform: none; }
     @starting-style { dialog[open] { opacity: 0; transform: translateY(24px) scale(.98); } }
     dialog::backdrop { background: rgba(0,0,0,0); transition: background-color 300ms, overlay 300ms allow-discrete, display 300ms allow-discrete; }
-    dialog[open]::backdrop { background: var(--dialog-backdrop-color, rgba(0,0,0,.32)); }
+    dialog[open]::backdrop { background: var(--dialog-backdrop-color, rgba(0,0,0,.4)); }
     @starting-style { dialog[open]::backdrop { background: rgba(0,0,0,0); } }
     @media (max-width: 600px) {
       dialog { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 24px 24px 0 0; transform: translateY(100%); }
@@ -206,6 +224,9 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .confirm-text { font-size: 14px; line-height: 1.5; color: var(--secondary-text-color); margin: 4px 0 0; }
     .confirm-text code { color: var(--primary-text-color); font-family: var(--code-font-family, ui-monospace, Menlo, monospace); }
+    @media (prefers-reduced-transparency: reduce) {
+      dialog { background: var(--primary-background-color, #fafafa); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
     @media (prefers-reduced-motion: reduce) {
       dialog, dialog[open] { transform: none !important; transition-property: opacity, overlay, display; }
       @starting-style { dialog[open] { transform: none !important; } }
@@ -227,8 +248,10 @@
       this._hass = hass;
       if (!this._built) this._build();
       const st = this._stateObj();
-      if (first || st !== this._lastState || this._lastLang !== lang(hass)) {
+      const sw = this._switchState();
+      if (first || st !== this._lastState || sw !== this._lastSwitch || this._lastLang !== lang(hass)) {
         this._lastState = st;
+        this._lastSwitch = sw;
         this._renderList(this._lastLang !== lang(hass));
       }
     }
@@ -246,6 +269,16 @@
     _attrs() { return this._stateObj()?.attributes || {}; }
     _routes() { return this._attrs().routes || []; }
 
+    /** The tunnel's on/off switch (only exists if SSH control is set up for this tunnel). */
+    _switchId() {
+      if (this._config?.switch_entity) return this._config.switch_entity;
+      const ents = this._hass?.entities;
+      const own = ents?.[this._entityId()];
+      if (!own?.device_id) return undefined;
+      return Object.values(ents).find((e) => e.device_id === own.device_id && e.platform === "xcloudy" && e.entity_id.startsWith("switch."))?.entity_id;
+    }
+    _switchState() { const id = this._switchId(); return id ? this._hass?.states[id] : undefined; }
+
     /* -------------------------------------------------------- build static DOM once */
     _build() {
       this._built = true;
@@ -256,6 +289,7 @@
           <div class="header">
             <div class="badge">${icon("cloud")}</div>
             <div class="titles"><div class="title" id="title"></div><div class="subtitle" id="subtitle"></div></div>
+            <input type="checkbox" class="switch" id="power" hidden>
             <button class="icon-btn primary" id="add">${icon("plus")}</button>
           </div>
           <div class="warn" id="warn" hidden>${icon("alert")}<span id="warnText"></span></div>
@@ -295,6 +329,18 @@
                 <span class="spacer"></span>
                 <button type="button" class="btn" id="cancel"></button>
                 <button type="submit" class="btn filled" id="save"></button>
+              </div>
+            </div>
+
+            <div id="viewPower" hidden>
+              <div class="d-body">
+                <p class="confirm-text" id="pText"></p>
+                <div class="error-box" id="pErr" role="alert"></div>
+              </div>
+              <div class="d-actions">
+                <span class="spacer"></span>
+                <button type="button" class="btn" id="pCancel"></button>
+                <button type="button" class="btn danger filled" id="pOk"></button>
               </div>
             </div>
 
@@ -342,6 +388,9 @@
       $("cOk").addEventListener("click", () => this._delete());
       $("mvUp").addEventListener("click", () => this._move("up"));
       $("mvDown").addEventListener("click", () => this._move("down"));
+      $("power").addEventListener("click", (e) => { e.preventDefault(); this._onPower(); });
+      $("pCancel").addEventListener("click", () => $("dlg").close());
+      $("pOk").addEventListener("click", () => this._powerOff());
     }
 
     _applyStaticTexts() {
@@ -359,6 +408,7 @@
       $("del").textContent = t("delete"); $("cancel").textContent = t("cancel"); $("save").textContent = t("save");
       $("lKeep").textContent = t("keepDns"); $("cCancel").textContent = t("cancel"); $("cOk").textContent = t("delete");
       $("dClose").setAttribute("aria-label", t("cancel"));
+      $("pCancel").textContent = t("cancel"); $("pOk").textContent = t("switchOff");
     }
 
     /* -------------------------------------------------------- card content */
@@ -382,7 +432,18 @@
       $("add").hidden = st.state === "unavailable";
       $("title").textContent = this._config.title || a.tunnel_name || "xCloudy";
       const conns = a.connections ?? 0;
-      $("subtitle").innerHTML = `<span class="dot"></span>${esc((I18N[lang(this._hass)].status[status]) || status)} · ${conns} ${esc(this._t(conns === 1 ? "connection" : "connections"))}`;
+      const sw = this._switchState();
+      const pending = sw?.attributes?.pending;
+      $("power").hidden = !sw;
+      if (sw) {
+        $("power").checked = sw.state === "on";
+        $("power").disabled = sw.state === "unavailable" || !!pending;
+        const label = this._t(sw.state === "on" ? "powerOff" : "powerOn");
+        $("power").title = label; $("power").setAttribute("aria-label", label);
+      }
+      $("subtitle").innerHTML = pending
+        ? `<span class="dot pending"></span>${esc(this._t(pending))}`
+        : `<span class="dot"></span>${esc((I18N[lang(this._hass)].status[status]) || status)} · ${conns} ${esc(this._t(conns === 1 ? "connection" : "connections"))}`;
       $("warn").hidden = !a.config_src || a.config_src === "cloudflare";
       $("warnText").textContent = this._t("localWarn");
 
@@ -456,6 +517,7 @@
       const $ = this.$;
       $("viewEdit").hidden = on;
       $("viewConfirm").hidden = !on;
+      $("viewPower").hidden = true;
       $("dTitle").textContent = on ? this._t("confirmDelete") : this._t(this._editing ? "editRoute" : "newRoute");
       if (on) {
         const r = this._editing;
@@ -489,6 +551,44 @@
         return false;
       } finally {
         btn.disabled = false; btn.classList.remove("loading");
+      }
+    }
+
+    async _onPower() {
+      const sw = this._switchState();
+      if (!sw || sw.state === "unavailable" || sw.attributes?.pending) return;
+      if (sw.state === "on") return this._openPowerConfirm();
+      try {
+        await this._hass.callService("switch", "turn_on", { entity_id: sw.entity_id });
+      } catch (err) {
+        this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: await this._errorText(err) }, bubbles: true, composed: true }));
+      }
+    }
+
+    _openPowerConfirm() {
+      const $ = this.$;
+      this._applyStaticTexts();
+      $("viewEdit").hidden = true; $("viewConfirm").hidden = true; $("viewPower").hidden = false;
+      $("dTitle").textContent = this._t("confirmPowerOff");
+      $("dSub").textContent = this._attrs().tunnel_name || "";
+      const host = this._switchState()?.attributes?.host || "";
+      $("pText").innerHTML = esc(this._t("powerOffText", { host: "\u0000" })).replace("\u0000", `<code>${esc(host)}</code>`);
+      $("pErr").textContent = "";
+      $("dlg").showModal();
+      $("pCancel").focus();
+    }
+
+    async _powerOff() {
+      const $ = this.$, sw = this._switchState();
+      if (!sw) return;
+      $("pOk").disabled = true; $("pOk").classList.add("loading"); $("pErr").textContent = "";
+      try {
+        await this._hass.callService("switch", "turn_off", { entity_id: sw.entity_id });
+        $("dlg").close();
+      } catch (err) {
+        $("pErr").textContent = await this._errorText(err);
+      } finally {
+        $("pOk").disabled = false; $("pOk").classList.remove("loading");
       }
     }
 
