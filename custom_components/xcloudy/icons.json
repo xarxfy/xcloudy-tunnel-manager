@@ -17,6 +17,9 @@
       },
       "routes": {
         "default": "mdi:routes"
+      },
+      "auto_off_at": {
+        "default": "mdi:timer-outline"
       }
     },
     "switch": {
@@ -25,6 +28,11 @@
         "state": {
           "on": "mdi:cloud-check-outline"
         }
+      }
+    },
+    "number": {
+      "auto_off": {
+        "default": "mdi:timer-cog-outline"
       }
     }
   },
@@ -40,6 +48,12 @@
     },
     "move_route": {
       "service": "mdi:swap-vertical"
+    },
+    "extend_timer": {
+      "service": "mdi:timer-plus-outline"
+    },
+    "cancel_timer": {
+      "service": "mdi:timer-off-outline"
     }
   }
 }

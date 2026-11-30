@@ -3,7 +3,7 @@
  * Shipped and auto-loaded by the xcloudy integration.
  */
 (() => {
-  const CARD_VERSION = "1.2.0";
+  const CARD_VERSION = "1.3.0";
 
   const MDI = {
     cloud: "M6.5,20Q4.22,20 2.61,18.43Q1,16.85 1,14.58Q1,12.63 2.17,11.1Q3.35,9.57 5.25,9.15Q5.88,6.85 7.75,5.43Q9.63,4 12,4Q14.93,4 16.96,6.04Q19,8.07 19,11Q20.73,11.2 21.86,12.5Q23,13.78 23,15.5Q23,17.38 21.69,18.69Q20.38,20 18.5,20Z",
@@ -15,6 +15,7 @@
     search: "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z",
     up: "M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z",
     down: "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z",
+    timer: "M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z",
   };
   const icon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${MDI[name]}"/></svg>`;
 
@@ -46,6 +47,8 @@
       powerOn: "Tunnel einschalten", powerOff: "Tunnel ausschalten", confirmPowerOff: "Tunnel ausschalten?",
       powerOffText: "cloudflared auf {host} wird gestoppt. Alle Routen dieses Tunnels sind dann nicht mehr erreichbar – auch Home Assistant, falls du es über diesen Tunnel aufrufst.",
       switchOff: "Ausschalten", starting: "Wird gestartet …", stopping: "Wird gestoppt …",
+      offAt: "Aus um {time}", left: "noch {d}", extend: "+{m} min", cancelTimer: "Timer stoppen – Tunnel bleibt an",
+      extended: "Timer verlängert", timerStopped: "Timer gestoppt",
     },
     en: {
       add: "Add route", newRoute: "New route", editRoute: "Edit route",
@@ -74,6 +77,8 @@
       powerOn: "Turn tunnel on", powerOff: "Turn tunnel off", confirmPowerOff: "Turn tunnel off?",
       powerOffText: "cloudflared on {host} will be stopped. All routes of this tunnel become unreachable – including Home Assistant if you access it through this tunnel.",
       switchOff: "Turn off", starting: "Starting …", stopping: "Stopping …",
+      offAt: "Off at {time}", left: "{d} left", extend: "+{m} min", cancelTimer: "Cancel timer – tunnel stays on",
+      extended: "Timer extended", timerStopped: "Timer cancelled",
     },
   };
 
@@ -95,6 +100,18 @@
     const own = ents?.[routesEntity];
     if (!own?.device_id) return undefined;
     return Object.values(ents).find((e) => e.device_id === own.device_id && e.platform === "xcloudy" && e.entity_id.startsWith("switch."))?.entity_id;
+  };
+
+  /** auto-off timestamp sensor of the same xcloudy device. */
+  const findTimer = (hass, routesEntity) => {
+    const own = hass?.entities?.[routesEntity];
+    if (!own?.device_id) return undefined;
+    return Object.values(hass.entities).find((e) => e.device_id === own.device_id && e.platform === "xcloudy"
+      && e.entity_id.startsWith("sensor.") && hass.states[e.entity_id]?.attributes?.role === "auto_off")?.entity_id;
+  };
+  const fmtDuration = (ms) => {
+    const m = Math.max(0, Math.ceil(ms / 60000));
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
   };
 
   const lang = (hass) => ((hass?.locale?.language || hass?.language || "en").toLowerCase().startsWith("de") ? "de" : "en");
@@ -121,6 +138,20 @@
     .icon-btn.primary:hover { filter: brightness(1.08); }
     .header .switch { margin-right: 4px; }
     .header .switch:disabled { opacity: .5; cursor: default; }
+    .timer { display: flex; align-items: center; gap: 8px; margin: 2px 16px 8px; padding: 6px 6px 6px 12px; border-radius: 12px; font-size: 13px;
+      background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-text-color); }
+    .timer .ic { width: 18px; height: 18px; color: var(--primary-color); }
+    .timer .txt { flex: 1; min-width: 0; }
+    .timer .txt small { color: var(--secondary-text-color); margin-left: 4px; }
+    .timer.warn { background: color-mix(in srgb, var(--warning-color, #ff9800) 16%, transparent); }
+    .timer.warn .ic { color: var(--warning-color, #ff9800); }
+    .chip-btn { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; height: 30px; padding: 0 12px; border-radius: 15px;
+      background: var(--primary-color); color: var(--text-primary-color, #fff); transition: transform 100ms, filter 150ms; white-space: nowrap; }
+    .chip-btn:hover { filter: brightness(1.08); }
+    .chip-btn:active { transform: scale(.96); }
+    .chip-btn:disabled { opacity: .5; }
+    .timer .icon-btn { width: 30px; height: 30px; color: var(--secondary-text-color); }
+    .timer .icon-btn .ic { color: inherit; width: 16px; height: 16px; }
     .pending { animation: pulse 1.4s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity: .35; } }
     @media (prefers-reduced-motion: reduce) { .pending { animation: none; } }
@@ -263,9 +294,11 @@
       if (!this._built) this._build();
       const st = this._stateObj();
       const sw = this._switchState();
-      if (first || st !== this._lastState || sw !== this._lastSwitch || this._lastLang !== lang(hass)) {
+      const tm = this._timerState();
+      if (first || st !== this._lastState || sw !== this._lastSwitch || tm !== this._lastTimer || this._lastLang !== lang(hass)) {
         this._lastState = st;
         this._lastSwitch = sw;
+        this._lastTimer = tm;
         this._renderList(this._lastLang !== lang(hass));
       }
     }
@@ -290,6 +323,44 @@
       return findSwitch(this._hass, this._entityId());
     }
     _switchState() { const id = this._switchId(); return id ? this._hass?.states[id] : undefined; }
+    _timerState() {
+      if (this._config?.show_control === false) return undefined;
+      const id = findTimer(this._hass, this._entityId());
+      return id ? this._hass?.states[id] : undefined;
+    }
+
+    connectedCallback() {
+      clearInterval(this._tick);
+      this._tick = setInterval(() => { if (this._built && !this.$("timer").hidden) this._renderTimer(); }, 20000);
+    }
+    disconnectedCallback() { clearInterval(this._tick); }
+
+    _renderTimer() {
+      const $ = this.$, tm = this._timerState();
+      const off = tm && !["unknown", "unavailable", ""].includes(tm.state) ? new Date(tm.state) : null;
+      const sw = this._switchState();
+      const visible = !!off && !isNaN(off) && !(sw && sw.state === "off");
+      $("timer").hidden = !visible;
+      if (!visible) return;
+      const left = off - Date.now();
+      const time = off.toLocaleTimeString(this._hass?.locale?.language || undefined, { hour: "2-digit", minute: "2-digit" });
+      $("timerText").innerHTML = `${esc(this._t("offAt", { time }))}<small>${esc(this._t("left", { d: fmtDuration(left) }))}</small>`;
+      $("timer").classList.toggle("warn", left <= (tm.attributes.warn_minutes || 15) * 60000);
+      $("tExtend").textContent = this._t("extend", { m: tm.attributes.extend_minutes || 30 });
+      $("tCancel").title = this._t("cancelTimer"); $("tCancel").setAttribute("aria-label", this._t("cancelTimer"));
+    }
+
+    async _timerAction(service, btn, okKey) {
+      btn.disabled = true;
+      try {
+        await this._hass.callService("xcloudy", service, { tunnel: this._attrs().tunnel_id });
+        this._notify(okKey);
+      } catch (err) {
+        this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: await this._errorText(err) }, bubbles: true, composed: true }));
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
     /* -------------------------------------------------------- build static DOM once */
     _build() {
@@ -303,6 +374,10 @@
             <div class="titles"><div class="title" id="title"></div><div class="subtitle" id="subtitle"></div></div>
             <input type="checkbox" class="switch" id="power" hidden>
             <button class="icon-btn primary" id="add">${icon("plus")}</button>
+          </div>
+          <div class="timer" id="timer" hidden>${icon("timer")}<span class="txt" id="timerText"></span>
+            <button class="chip-btn" id="tExtend"></button>
+            <button class="icon-btn" id="tCancel">${icon("close")}</button>
           </div>
           <div class="warn" id="warn" hidden>${icon("alert")}<span id="warnText"></span></div>
           <label class="search" id="searchBox" hidden>${icon("search")}<input id="search" type="search"></label>
@@ -401,6 +476,8 @@
       $("mvUp").addEventListener("click", () => this._move("up"));
       $("mvDown").addEventListener("click", () => this._move("down"));
       $("power").addEventListener("click", (e) => { e.preventDefault(); this._onPower(); });
+      $("tExtend").addEventListener("click", () => this._timerAction("extend_timer", $("tExtend"), "extended"));
+      $("tCancel").addEventListener("click", () => this._timerAction("cancel_timer", $("tCancel"), "timerStopped"));
       $("pCancel").addEventListener("click", () => $("dlg").close());
       $("pOk").addEventListener("click", () => this._powerOff());
     }
@@ -456,6 +533,7 @@
       $("subtitle").innerHTML = pending
         ? `<span class="dot pending"></span>${esc(this._t(pending))}`
         : `<span class="dot"></span>${esc((I18N[lang(this._hass)].status[status]) || status)} · ${conns} ${esc(this._t(conns === 1 ? "connection" : "connections"))}`;
+      this._renderTimer();
       $("warn").hidden = !a.config_src || a.config_src === "cloudflare";
       $("warnText").textContent = this._t("localWarn");
 

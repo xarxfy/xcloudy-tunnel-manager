@@ -1,0 +1,106 @@
+blueprint:
+  name: xCloudy – Tunnel-Timer läuft ab
+  description: >
+    Schickt eine Benachrichtigung an die Home-Assistant-App, kurz bevor ein Cloudflare-Tunnel
+    automatisch ausgeschaltet wird – mit den Buttons „Verlängern“ und „Jetzt ausschalten“.
+    Der Zeitpunkt der Warnung wird in der xCloudy-Integration unter „Konfigurieren“ eingestellt.
+  domain: automation
+  source_url: https://github.com/xarxfy/xcloudy-tunnel-manager/blob/main/blueprints/automation/xcloudy/auto_off_notify.yaml
+  input:
+    notify_device:
+      name: Gerät
+      description: Handy mit der Home-Assistant-App, das die Benachrichtigung bekommt.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    tunnel:
+      name: Tunnel (optional)
+      description: Nur für diesen Tunnel (Name oder ID). Leer = alle Tunnel.
+      default: ""
+      selector:
+        text:
+    extend_minutes:
+      name: Verlängern um (Minuten)
+      description: 0 = Standard aus den Integrations-Optionen.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: min
+          mode: box
+    extend_text:
+      name: Text für „Verlängern“
+      default: Verlängern
+      selector:
+        text:
+    off_text:
+      name: Text für „Jetzt ausschalten“
+      default: Jetzt ausschalten
+      selector:
+        text:
+
+mode: parallel
+max: 10
+
+triggers:
+  - trigger: event
+    event_type: xcloudy_auto_off_warning
+
+variables:
+  tunnel_filter: !input tunnel
+  extend_input: !input extend_minutes
+  extend_text: !input extend_text
+  tunnel_id: "{{ trigger.event.data.tunnel_id }}"
+  tunnel_name: "{{ trigger.event.data.tunnel_name }}"
+  minutes: "{{ extend_input | int(0) if extend_input | int(0) > 0 else trigger.event.data.extend_minutes | int(30) }}"
+  action_extend: "{{ 'XCLOUDY_EXTEND_' ~ context.id }}"
+  action_off: "{{ 'XCLOUDY_OFF_' ~ context.id }}"
+  tag: "{{ 'xcloudy_' ~ tunnel_id }}"
+
+conditions:
+  - condition: template
+    value_template: >
+      {{ tunnel_filter | trim == '' or (tunnel_filter | trim | lower) in [tunnel_id | lower, tunnel_name | lower] }}
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "Tunnel {{ tunnel_name }} geht gleich aus"
+    message: >
+      Der Tunnel wird in {{ trigger.event.data.minutes_left }} Minuten
+      ({{ as_timestamp(trigger.event.data.off_at) | timestamp_custom('%H:%M') }} Uhr) automatisch ausgeschaltet.
+    data:
+      tag: "{{ tag }}"
+      actions:
+        - action: "{{ action_extend }}"
+          title: "{{ extend_text }} (+{{ minutes }} min)"
+        - action: "{{ action_off }}"
+          title: !input off_text
+          destructive: true
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ action_extend }}"
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ action_off }}"
+    timeout:
+      minutes: "{{ trigger.event.data.minutes_left | int(15) + 1 }}"
+    continue_on_timeout: false
+  - choose:
+      - conditions: "{{ wait.trigger.event.data.action == action_extend }}"
+        sequence:
+          - action: xcloudy.extend_timer
+            data:
+              tunnel: "{{ tunnel_id }}"
+              minutes: "{{ minutes }}"
+      - conditions: "{{ wait.trigger.event.data.action == action_off }}"
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: "{{ trigger.event.data.switch_entity_id }}"

@@ -30,9 +30,11 @@ from .const import (
     CONF_ACCOUNT_ID,
     CONF_ACCOUNT_NAME,
     CONF_CONTROL,
+    DEFAULT_EXTEND,
     DEFAULT_KEY_FILE,
     DEFAULT_START,
     DEFAULT_STOP,
+    DEFAULT_WARN,
     DOMAIN,
 )
 from .ssh import SshError, run_ssh
@@ -158,7 +160,7 @@ class XCloudyConfigFlow(ConfigFlow, domain=DOMAIN):
 
 # ------------------------------------------------------------------ options: tunnel control via SSH
 
-CONTROL_KEYS = ("host", "port", "username", "key_file", "start_command", "stop_command")
+CONTROL_KEYS = ("host", "port", "username", "key_file", "start_command", "stop_command", "warn_minutes", "extend_minutes")
 TEXT = TextSelector()
 
 
@@ -203,6 +205,8 @@ class XCloudyOptionsFlow(OptionsFlow):
                 return self.async_create_entry(data={**self.config_entry.options, CONF_CONTROL: controls})
             control = {k: user_input.get(k) for k in CONTROL_KEYS}
             control["port"] = int(control.get("port") or 22)
+            control["warn_minutes"] = int(control.get("warn_minutes") if control.get("warn_minutes") is not None else DEFAULT_WARN)
+            control["extend_minutes"] = int(control.get("extend_minutes") or DEFAULT_EXTEND)
             for key in ("host", "username", "key_file", "start_command", "stop_command"):
                 control[key] = (control.get(key) or "").strip()
                 if not control[key]:
@@ -229,6 +233,12 @@ class XCloudyOptionsFlow(OptionsFlow):
                 vol.Optional("key_file", default=current.get("key_file", DEFAULT_KEY_FILE)): TEXT,
                 vol.Optional("start_command", default=current.get("start_command", DEFAULT_START)): TEXT,
                 vol.Optional("stop_command", default=current.get("stop_command", DEFAULT_STOP)): TEXT,
+                vol.Optional("warn_minutes", default=current.get("warn_minutes", DEFAULT_WARN)): NumberSelector(
+                    NumberSelectorConfig(min=0, max=240, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="min")
+                ),
+                vol.Optional("extend_minutes", default=current.get("extend_minutes", DEFAULT_EXTEND)): NumberSelector(
+                    NumberSelectorConfig(min=1, max=1440, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="min")
+                ),
                 vol.Optional("test", default=True): BooleanSelector(),
             }
         )

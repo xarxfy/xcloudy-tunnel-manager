@@ -28,11 +28,13 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     controls: dict[str, dict] = entry.options.get(CONF_CONTROL, {})
 
-    # drop switches whose control was removed in the options
+    # drop control entities (switch, auto-off number/sensor) whose control was removed in the options
     registry = er.async_get(hass)
     for ent in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if ent.domain == "switch" and ent.unique_id.removesuffix("_tunnel") not in controls:
-            registry.async_remove(ent.entity_id)
+        for suffix in ("_tunnel", "_auto_off", "_auto_off_at"):
+            if ent.unique_id.endswith(suffix) and ent.unique_id.removesuffix(suffix) not in controls:
+                registry.async_remove(ent.entity_id)
+                break
 
     known: set[str] = set()
 
@@ -96,6 +98,11 @@ class TunnelSwitch(XCloudyEntity, SwitchEntity):
                 translation_domain=DOMAIN, translation_key="ssh_failed", translation_placeholders={"message": str(err)}
             ) from err
         self._pending = (on, time.monotonic() + PENDING_TIMEOUT)
+        if (timer := self.coordinator.timers and self.coordinator.timers.timers.get(self.tunnel_id)) is not None:
+            if on:
+                timer.start()
+            else:
+                timer.cancel()
         self.async_write_ha_state()
         self._cancel_refreshes()
         self._unsubs = [async_call_later(self.hass, delay, self._refresh) for delay in REFRESH_AFTER]

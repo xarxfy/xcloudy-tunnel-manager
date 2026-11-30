@@ -124,3 +124,27 @@ move_route:
             - "up"
             - "down"
           translation_key: direction
+
+extend_timer:
+  fields:
+    tunnel:
+      required: true
+      example: homelab
+      selector:
+        text:
+    minutes:
+      example: 30
+      selector:
+        number:
+          min: 1
+          max: 1440
+          unit_of_measurement: min
+          mode: box
+
+cancel_timer:
+  fields:
+    tunnel:
+      required: true
+      example: homelab
+      selector:
+        text:

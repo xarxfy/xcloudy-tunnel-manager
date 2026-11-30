@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -13,6 +13,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api import CloudflareApi, CloudflareAuthError, CloudflareError, RouteManager
 from .const import CONF_ACCOUNT_ID, DOMAIN, SCAN_INTERVAL
+
+if TYPE_CHECKING:
+    from .timer import TimerManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +32,7 @@ class XCloudyCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.api = api
         self.account_id: str = entry.data[CONF_ACCOUNT_ID]
         self.routes = RouteManager(api, self.account_id)
+        self.timers: TimerManager | None = None
 
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
         try:

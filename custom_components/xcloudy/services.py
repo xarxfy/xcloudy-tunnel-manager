@@ -16,6 +16,8 @@ from .api import CloudflareAuthError, CloudflareError, RouteError
 from .const import (
     DOMAIN,
     SERVICE_ADD_ROUTE,
+    SERVICE_CANCEL_TIMER,
+    SERVICE_EXTEND_TIMER,
     SERVICE_DELETE_ROUTE,
     SERVICE_MOVE_ROUTE,
     SERVICE_UPDATE_ROUTE,
@@ -50,6 +52,10 @@ UPDATE_SCHEMA = vol.Schema(
 )
 DELETE_SCHEMA = vol.Schema({**TARGET_FIELDS, vol.Optional("keep_dns", default=False): cv.boolean})
 MOVE_SCHEMA = vol.Schema({**TARGET_FIELDS, vol.Required("direction"): vol.In(["up", "down"])})
+EXTEND_SCHEMA = vol.Schema(
+    {vol.Required("tunnel"): cv.string, vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440))}
+)
+CANCEL_SCHEMA = vol.Schema({vol.Required("tunnel"): cv.string})
 
 
 def _resolve(hass: HomeAssistant, tunnel: str) -> tuple[XCloudyCoordinator, str]:
@@ -111,8 +117,39 @@ async def _move(c: XCloudyCoordinator, tid: str, d: dict[str, Any]):
     return await c.routes.move(tid, d["hostname"], d.get("path"), d["direction"])
 
 
+def _timer(hass: HomeAssistant, tunnel: str):
+    coordinator, tid = _resolve(hass, tunnel)
+    timer = coordinator.timers.timers.get(tid) if coordinator.timers else None
+    if timer is None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="no_control", translation_placeholders={"tunnel": tunnel}
+        )
+    return timer
+
+
+async def _extend_timer(call: ServiceCall) -> ServiceResponse:
+    timer = _timer(call.hass, call.data["tunnel"])
+    if not timer.off_at and not timer.connected():
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="tunnel_off", translation_placeholders={"tunnel": call.data["tunnel"]}
+        )
+    off_at = timer.extend(call.data.get("minutes"))
+    return {"off_at": off_at.isoformat()} if call.return_response else None
+
+
+async def _cancel_timer(call: ServiceCall) -> ServiceResponse:
+    _timer(call.hass, call.data["tunnel"]).cancel()
+    return {} if call.return_response else None
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
+    hass.services.async_register(
+        DOMAIN, SERVICE_EXTEND_TIMER, _extend_timer, schema=EXTEND_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_CANCEL_TIMER, _cancel_timer, schema=CANCEL_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
     for name, action, schema in (
         (SERVICE_ADD_ROUTE, _add, ADD_SCHEMA),
         (SERVICE_UPDATE_ROUTE, _update, UPDATE_SCHEMA),

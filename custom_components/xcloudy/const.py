@@ -6,7 +6,7 @@ import os
 from datetime import timedelta
 
 DOMAIN = "xcloudy"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 CONF_ACCOUNT_ID = "account_id"
 CONF_ACCOUNT_NAME = "account_name"
@@ -15,6 +15,13 @@ CONF_CONTROL = "control"
 DEFAULT_KEY_FILE = "/config/.ssh/ha_cloudflared"
 DEFAULT_START = "systemctl start cloudflared"
 DEFAULT_STOP = "systemctl stop cloudflared"
+DEFAULT_AUTO_OFF = 120   # minutes, 0 = never
+DEFAULT_WARN = 15
+DEFAULT_EXTEND = 30
+
+EVENT_AUTO_OFF_WARNING = "xcloudy_auto_off_warning"
+EVENT_AUTO_OFF = "xcloudy_auto_off"
+EVENT_AUTO_OFF_FAILED = "xcloudy_auto_off_failed"
 
 # Overridable for development/testing only.
 API_BASE = os.environ.get("XCLOUDY_API_BASE", "https://api.cloudflare.com/client/v4")
@@ -30,3 +37,5 @@ SERVICE_ADD_ROUTE = "add_route"
 SERVICE_UPDATE_ROUTE = "update_route"
 SERVICE_DELETE_ROUTE = "delete_route"
 SERVICE_MOVE_ROUTE = "move_route"
+SERVICE_EXTEND_TIMER = "extend_timer"
+SERVICE_CANCEL_TIMER = "cancel_timer"

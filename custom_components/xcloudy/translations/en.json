@@ -61,11 +61,19 @@
       },
       "routes": {
         "name": "Routes"
+      },
+      "auto_off_at": {
+        "name": "Turns off at"
       }
     },
     "switch": {
       "tunnel": {
         "name": "Tunnel"
+      }
+    },
+    "number": {
+      "auto_off": {
+        "name": "Auto-off after"
       }
     }
   },
@@ -99,6 +107,12 @@
     },
     "ssh_failed": {
       "message": "SSH command failed: {message}"
+    },
+    "no_control": {
+      "message": "No control is set up for tunnel “{tunnel}”."
+    },
+    "tunnel_off": {
+      "message": "Tunnel “{tunnel}” is off – no timer is running."
     }
   },
   "selector": {
@@ -245,6 +259,30 @@
           "description": "Move the route up or down in the rule order."
         }
       }
+    },
+    "extend_timer": {
+      "name": "Extend timer",
+      "description": "Postpones the automatic shutdown. Starts a timer if none is running.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Tunnel name or ID."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Minutes to add. Empty = default from the options."
+        }
+      }
+    },
+    "cancel_timer": {
+      "name": "Cancel timer",
+      "description": "Stops the automatic shutdown; the tunnel stays on.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Tunnel name or ID."
+        }
+      }
     }
   },
   "options": {
@@ -267,11 +305,15 @@
           "key_file": "Private key (path)",
           "start_command": "Start command",
           "stop_command": "Stop command",
-          "test": "Test connection on save"
+          "test": "Test connection on save",
+          "warn_minutes": "Warning before (minutes)",
+          "extend_minutes": "Extend by (minutes)"
         },
         "data_description": {
           "key_file": "Path inside Home Assistant, e.g. /config/.ssh/ha_cloudflared. The key must not have a passphrase.",
-          "test": "Runs `true` via SSH once. The host key is stored on first connect."
+          "test": "Runs `true` via SSH once. The host key is stored on first connect.",
+          "warn_minutes": "Fires the xcloudy_auto_off_warning event this many minutes before the automatic shutdown (for notifications). 0 = no warning.",
+          "extend_minutes": "Default for “Extend” in the card and the xcloudy.extend_timer action."
         }
       }
     },

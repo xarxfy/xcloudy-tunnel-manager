@@ -21,6 +21,36 @@ Danach gibt es pro Tunnel den Schalter `switch.<tunnel>_tunnel`. Sein Zustand fo
 
 > **Achtung:** Erreichst du Home Assistant selbst über diesen Tunnel, sperrst du dich beim Ausschalten von unterwegs aus.
 
+## Automatisch ausschalten (Timer)
+
+Für Tunnel mit eingerichteter Steuerung läuft ab dem Einschalten ein Timer – egal ob über die Karte, eine Automation oder direkt auf dem Server eingeschaltet. **Standard: 2 Stunden.**
+
+| Entität | Bedeutung |
+|---|---|
+| `number.<tunnel>_automatisch_aus_nach` | Dauer in Minuten, `0` = nie automatisch ausschalten. Änderungen gelten auch für einen laufenden Timer. |
+| `sensor.<tunnel>_schaltet_aus_um` | Zeitpunkt des Ausschaltens (leer, wenn kein Timer läuft). Übersteht Neustarts. |
+
+In der Karte erscheint bei laufendem Timer eine Zeile *„Aus um 18:45 · noch 1 h 23 min“* mit **+30 min** und ✕ (Timer stoppen, Tunnel bleibt an).
+
+Aktionen: `xcloudy.extend_timer` (optional `minutes`) und `xcloudy.cancel_timer`.
+Warnzeit (Standard 15 min) und Verlängerung (Standard 30 min) stellst du unter **Konfigurieren** ein.
+
+Ereignisse für eigene Automationen:
+
+| Ereignis | Wann |
+|---|---|
+| `xcloudy_auto_off_warning` | X Minuten vor dem Ausschalten |
+| `xcloudy_auto_off` | Tunnel wurde automatisch ausgeschaltet |
+| `xcloudy_auto_off_failed` | Ausschalten hat nicht geklappt (z.B. SSH-Fehler) |
+
+Daten: `tunnel_id`, `tunnel_name`, `off_at`, `minutes_left`, `extend_minutes`, `switch_entity_id`.
+
+### Benachrichtigung aufs Handy (Blueprint)
+
+[![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxarxfy%2Fxcloudy-tunnel-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fxcloudy%2Fauto_off_notify.yaml)
+
+Schickt kurz vor dem Ausschalten eine Benachrichtigung an die Home-Assistant-App mit den Buttons **Verlängern** und **Jetzt ausschalten**. Nach dem Import eine Automation daraus erstellen und das Handy auswählen.
+
 ## Voraussetzungen
 
 - Home Assistant 2025.1 oder neuer

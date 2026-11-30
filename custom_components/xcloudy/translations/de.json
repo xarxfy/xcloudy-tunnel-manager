@@ -61,11 +61,19 @@
       },
       "routes": {
         "name": "Routen"
+      },
+      "auto_off_at": {
+        "name": "Schaltet aus um"
       }
     },
     "switch": {
       "tunnel": {
         "name": "Tunnel"
+      }
+    },
+    "number": {
+      "auto_off": {
+        "name": "Automatisch aus nach"
       }
     }
   },
@@ -99,6 +107,12 @@
     },
     "ssh_failed": {
       "message": "SSH-Befehl fehlgeschlagen: {message}"
+    },
+    "no_control": {
+      "message": "Für den Tunnel „{tunnel}“ ist keine Steuerung eingerichtet."
+    },
+    "tunnel_off": {
+      "message": "Der Tunnel „{tunnel}“ ist aus – es läuft kein Timer."
     }
   },
   "selector": {
@@ -245,6 +259,30 @@
           "description": "Route in der Reihenfolge nach oben oder unten schieben."
         }
       }
+    },
+    "extend_timer": {
+      "name": "Timer verlängern",
+      "description": "Verschiebt das automatische Ausschalten nach hinten. Läuft kein Timer, startet einer.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Name oder ID des Tunnels."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Um wie viele Minuten verlängern. Leer = Standard aus den Optionen."
+        }
+      }
+    },
+    "cancel_timer": {
+      "name": "Timer stoppen",
+      "description": "Stoppt das automatische Ausschalten; der Tunnel bleibt an.",
+      "fields": {
+        "tunnel": {
+          "name": "Tunnel",
+          "description": "Name oder ID des Tunnels."
+        }
+      }
     }
   },
   "options": {
@@ -267,11 +305,15 @@
           "key_file": "Privater Schlüssel (Pfad)",
           "start_command": "Start-Befehl",
           "stop_command": "Stopp-Befehl",
-          "test": "Verbindung beim Speichern testen"
+          "test": "Verbindung beim Speichern testen",
+          "warn_minutes": "Warnung vorher (Minuten)",
+          "extend_minutes": "Verlängern um (Minuten)"
         },
         "data_description": {
           "key_file": "Pfad innerhalb von Home Assistant, z.B. /config/.ssh/ha_cloudflared. Der Schlüssel darf kein Passwort haben.",
-          "test": "Führt einmal `true` per SSH aus. Beim ersten Verbinden wird der Host-Schlüssel gespeichert."
+          "test": "Führt einmal `true` per SSH aus. Beim ersten Verbinden wird der Host-Schlüssel gespeichert.",
+          "warn_minutes": "So viele Minuten vor dem automatischen Ausschalten wird das Ereignis xcloudy_auto_off_warning ausgelöst (für Benachrichtigungen). 0 = keine Warnung.",
+          "extend_minutes": "Standard für „Verlängern“ in der Karte und in der Aktion xcloudy.extend_timer."
         }
       }
     },
