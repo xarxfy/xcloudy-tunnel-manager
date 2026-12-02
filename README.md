@@ -4,6 +4,15 @@
 
 Manage the routes (public hostnames) of your **Cloudflare Tunnels** straight from Home Assistant – with a dedicated dashboard card, actions for automations, and sensors for the tunnel status.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/xarxfy/xcloudy-tunnel-manager/main/docs/images/card-light.png" width="48%" alt="Dashboard card, light theme">
+  <img src="https://raw.githubusercontent.com/xarxfy/xcloudy-tunnel-manager/main/docs/images/card-dark.png" width="48%" alt="Dashboard card, dark theme">
+</p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/xarxfy/xcloudy-tunnel-manager/main/docs/images/dialog-add-light.png" width="48%" alt="Add route dialog">
+  <img src="https://raw.githubusercontent.com/xarxfy/xcloudy-tunnel-manager/main/docs/images/dialog-edit-dark.png" width="48%" alt="Edit route dialog, dark theme">
+</p>
+
 ## Features
 
 - **Dashboard card** `custom:xcloudy-card`: shows the status and routes of a tunnel. **+** opens a dialog to add a route; tapping a route lets you edit, reorder or delete it. The card loads automatically – no resource needed.

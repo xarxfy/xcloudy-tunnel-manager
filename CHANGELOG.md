@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.5
+- Fix: fixed-domain suffix was cut off and the path field overflowed the route dialog.
+- Screenshots in the README.
+
 ## 1.5.4
 - Version number in the manifest now matches the release (1.5.3 shipped with 1.5.2 inside).
 

@@ -3,7 +3,7 @@
  * Shipped and auto-loaded by the xcloudy integration.
  */
 (() => {
-  const CARD_VERSION = "1.5.0";
+  const CARD_VERSION = "1.5.5";
 
   const MDI = {
     cloud: "M6.5,20Q4.22,20 2.61,18.43Q1,16.85 1,14.58Q1,12.63 2.17,11.1Q3.35,9.57 5.25,9.15Q5.88,6.85 7.75,5.43Q9.63,4 12,4Q14.93,4 16.96,6.04Q19,8.07 19,11Q20.73,11.2 21.86,12.5Q23,13.78 23,15.5Q23,17.38 21.69,18.69Q20.38,20 18.5,20Z",
@@ -235,10 +235,10 @@
     .field .err { font-size: 12px; color: var(--error-color); margin: 4px 0 0 2px; }
     .field .err:empty { display: none; }
     .hostwrap { display: flex; align-items: stretch; }
-    .hostwrap input[type=text] { min-width: 0; }
+    .hostwrap input[type=text] { min-width: 0; flex: 1 1 0; width: auto; }
     .hostwrap.sub input[type=text] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
     .suffix { display: none; align-items: center; padding: 0 12px; border: 1px solid var(--divider-color); border-left: 0; border-radius: 0 10px 10px 0;
-      font-size: 15px; color: var(--secondary-text-color); white-space: nowrap; max-width: 55%; overflow: hidden; text-overflow: ellipsis;
+      font-size: 15px; color: var(--secondary-text-color); white-space: nowrap; flex: 0 0 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis;
       background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
     .hostwrap.sub .suffix { display: flex; }
     .field.invalid .suffix { border-color: var(--error-color); }
@@ -255,8 +255,9 @@
     .svcwrap select option { color: var(--primary-text-color); background: var(--card-background-color, #fff); }
     .svcwrap input[type=text] { min-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
     .field.invalid .svcwrap select { border-color: var(--error-color); }
-    .row2 { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
-    @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
+    .row2 { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 10px; }
+    .row2 > .field { min-width: 0; }
+    @media (max-width: 420px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
     .toggle { display: flex; align-items: center; gap: 12px; margin-top: 16px; cursor: pointer; }
     .toggle .txt { flex: 1; font-size: 15px; }
     .toggle .txt small { display: block; font-size: 12px; color: var(--secondary-text-color); }
