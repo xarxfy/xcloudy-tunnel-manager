@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.4
+- Version number in the manifest now matches the release (1.5.3 shipped with 1.5.2 inside).
+
 ## 1.5.3
 - MIT license, hassfest/HACS validation, issue templates, integration category.
 

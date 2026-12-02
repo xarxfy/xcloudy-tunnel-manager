@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: xCloudy version
-      placeholder: "1.5.3"
+      placeholder: "1.5.4"
     validations:
       required: true
   - type: input
