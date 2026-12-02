@@ -914,7 +914,7 @@
     window.customCards.push({
       type: "xcloudy-card",
       name: "xCloudy Tunnel",
-      description: "Cloudflare-Tunnel-Routen anzeigen, anlegen, bearbeiten und löschen.",
+      description: "View, add, edit and delete Cloudflare Tunnel routes.",
       preview: true,
       documentationURL: "https://github.com/xarxfy/xcloudy-tunnel-manager",
     });

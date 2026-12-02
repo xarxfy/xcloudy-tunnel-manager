@@ -1,108 +1,111 @@
-# xCloudy Tunnel Manager für Home Assistant
+# xCloudy Tunnel Manager for Home Assistant
 
-Verwalte die Routen (Public Hostnames) deiner **Cloudflare Tunnel** direkt aus Home Assistant – mit eigener Dashboard-Karte, Aktionen für Automationen und Sensoren für den Tunnel-Status.
+**English** · [Deutsch](README.de.md)
 
-## Funktionen
+Manage the routes (public hostnames) of your **Cloudflare Tunnels** straight from Home Assistant – with a dedicated dashboard card, actions for automations, and sensors for the tunnel status.
 
-- **Dashboard-Karte** `custom:xcloudy-card`: zeigt Status und Routen eines Tunnels. Über **+** öffnet sich ein Dialog zum Anlegen; ein Tipp auf eine Route öffnet sie zum Bearbeiten, Verschieben oder Löschen. Die Karte wird automatisch geladen – keine Ressource nötig.
-- **Aktionen** `xcloudy.add_route`, `xcloudy.update_route`, `xcloudy.delete_route`, `xcloudy.move_route` – nutzbar in Skripten, Automationen und per Sprachassistent.
-- **DNS inklusive**: Der CNAME auf `<tunnel-id>.cfargotunnel.com` wird automatisch angelegt, beim Umbenennen umgezogen und beim Löschen entfernt.
-- **Pro Tunnel ein Gerät** mit den Entitäten *Verbunden*, *Status*, *Verbindungen* und *Routen*. Neue Tunnel erscheinen automatisch.
+## Features
 
-## Feste Domain pro Tunnel
+- **Dashboard card** `custom:xcloudy-card`: shows the status and routes of a tunnel. **+** opens a dialog to add a route; tapping a route lets you edit, reorder or delete it. The card loads automatically – no resource needed.
+- **Actions** `xcloudy.add_route`, `xcloudy.update_route`, `xcloudy.delete_route`, `xcloudy.move_route` – usable in scripts, automations and voice assistants.
+- **DNS included**: the CNAME to `<tunnel-id>.cfargotunnel.com` is created automatically, moved when you rename a route, and removed when you delete it.
+- **One device per tunnel** with the entities *Connected*, *Status*, *Connections* and *Routes*. New tunnels show up automatically.
+- **Multiple tunnels** and multiple Cloudflare accounts.
 
-Unter **Konfigurieren → Tunnel → Domain festlegen** kannst du jedem Tunnel eine Domain zuweisen, z.B. `example.com`.
+## Fixed domain per tunnel
 
-- In der Karte gibst du dann nur noch die **Subdomain** ein – `.example.com` steht fest dahinter. Leer lassen = die Domain selbst. Über *„Andere Domain verwenden“* geht im Einzelfall trotzdem ein vollständiger Hostname.
-- In Aktionen reicht `hostname: app` (wird zu `app.example.com`), `hostname: "@"` steht für die Domain selbst. Vollständige Hostnamen funktionieren weiterhin.
+Under **Configure → Tunnel → Set domain** you can assign a domain to each tunnel, e.g. `example.com`.
 
-## Tunnel ein- und ausschalten
+- In the card you then only type the **subdomain** – `.example.com` is fixed behind it. Leave it empty for the domain itself. *"Use a different domain"* still lets you enter a full hostname for a single route.
+- In actions `hostname: app` is enough (becomes `app.example.com`); `hostname: "@"` stands for the domain itself. Full hostnames keep working.
 
-Läuft `cloudflared` auf einem eigenen Rechner/LXC, kann Home Assistant ihn per SSH starten und stoppen:
+## Turning the tunnel on and off
 
-1. **Einstellungen → Geräte & Dienste → xCloudy → Konfigurieren**, Tunnel wählen → *Ein/Aus-Steuerung & Timer*.
-2. *Steuerung aktivieren*, SSH-Host, Benutzer und Pfad zum privaten Schlüssel eintragen (z.B. `/config/.ssh/ha_cloudflared`, ohne Passwort). Start-/Stopp-Befehl sind mit `systemctl start|stop cloudflared` vorbelegt.
-3. Beim Speichern wird die Verbindung getestet; der Host-Schlüssel wird beim ersten Verbinden gespeichert.
+If `cloudflared` runs on its own machine/LXC, Home Assistant can start and stop it over SSH:
 
-Danach gibt es pro Tunnel den Schalter `switch.<tunnel>_tunnel`. Sein Zustand folgt dem echten Tunnel-Status bei Cloudflare; bis Cloudflare die Änderung meldet, zeigt er *Wird gestartet/gestoppt*. In der Karte erscheint der Schalter oben rechts – vor dem Ausschalten kommt eine Rückfrage.
+1. **Settings → Devices & services → xCloudy → Configure**, pick the tunnel → *On/off control & timer*.
+2. Enable *control*, enter SSH host, user and the path to a private key (e.g. `/config/.ssh/ha_cloudflared`, no passphrase). Start/stop commands default to `systemctl start|stop cloudflared`.
+3. The connection is tested on save; the host key is remembered on first connect.
 
-> **Achtung:** Erreichst du Home Assistant selbst über diesen Tunnel, sperrst du dich beim Ausschalten von unterwegs aus.
+Each tunnel then gets a switch `switch.<tunnel>_tunnel`. Its state follows the real tunnel status at Cloudflare; until Cloudflare reports the change it shows *starting/stopping*. In the card the switch appears top right – turning it off asks for confirmation. You can hide it per card with `show_control: false`.
 
-## Automatisch ausschalten (Timer)
+> **Careful:** if you reach Home Assistant itself through this tunnel, turning it off remotely locks you out.
 
-Für Tunnel mit eingerichteter Steuerung läuft ab dem Einschalten ein Timer – egal ob über die Karte, eine Automation oder direkt auf dem Server eingeschaltet. **Standard: 2 Stunden.**
+## Auto-off timer
 
-| Entität | Bedeutung |
+For tunnels with control set up, a timer starts whenever the tunnel is switched on – whether via the card, an automation, or directly on the server. **Default: 2 hours.**
+
+| Entity | Meaning |
 |---|---|
-| `number.<tunnel>_automatisch_aus_nach` | Dauer in Minuten, `0` = nie automatisch ausschalten. Änderungen gelten auch für einen laufenden Timer. |
-| `sensor.<tunnel>_schaltet_aus_um` | Zeitpunkt des Ausschaltens (leer, wenn kein Timer läuft). Übersteht Neustarts. |
+| `number.<tunnel>_auto_off_after` | Duration in minutes, `0` = never switch off automatically. Changes also apply to a running timer. |
+| `sensor.<tunnel>_turns_off_at` | When the tunnel will be switched off (empty if no timer is running). Survives restarts. |
 
-In der Karte erscheint bei laufendem Timer eine Zeile *„Aus um 18:45 · noch 1 h 23 min“* mit **+30 min** und ✕ (Timer stoppen, Tunnel bleibt an).
+While a timer runs, the card shows *"Off at 6:45 PM · 1 h 23 min left"* with **+30 min** and ✕ (stop the timer, tunnel stays on).
 
-Aktionen: `xcloudy.extend_timer` (optional `minutes`) und `xcloudy.cancel_timer`.
-Warnzeit (Standard 15 min) und Verlängerung (Standard 30 min) stellst du unter **Konfigurieren** ein.
+Actions: `xcloudy.extend_timer` (optional `minutes`) and `xcloudy.cancel_timer`.
+Warning time (default 15 min) and extension (default 30 min) are set under **Configure**.
 
-Ereignisse für eigene Automationen:
+Events for your own automations:
 
-| Ereignis | Wann |
+| Event | When |
 |---|---|
-| `xcloudy_auto_off_warning` | X Minuten vor dem Ausschalten |
-| `xcloudy_auto_off` | Tunnel wurde automatisch ausgeschaltet |
-| `xcloudy_auto_off_failed` | Ausschalten hat nicht geklappt (z.B. SSH-Fehler) |
+| `xcloudy_auto_off_warning` | X minutes before switching off |
+| `xcloudy_auto_off` | The tunnel was switched off automatically |
+| `xcloudy_auto_off_failed` | Switching off failed (e.g. SSH error) |
 
-Daten: `tunnel_id`, `tunnel_name`, `off_at`, `minutes_left`, `extend_minutes`, `switch_entity_id`.
+Event data: `tunnel_id`, `tunnel_name`, `off_at`, `minutes_left`, `extend_minutes`, `switch_entity_id`.
 
-### Benachrichtigung aufs Handy (Blueprint)
+### Phone notification (blueprint)
 
-[![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxarxfy%2Fxcloudy-tunnel-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fxcloudy%2Fauto_off_notify.yaml)
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxarxfy%2Fxcloudy-tunnel-manager%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fxcloudy%2Fauto_off_notify.yaml)
 
-Schickt kurz vor dem Ausschalten eine Benachrichtigung an die Home-Assistant-App mit den Buttons **Verlängern** und **Jetzt ausschalten**. Nach dem Import eine Automation daraus erstellen und das Handy auswählen.
+Sends a notification to the Home Assistant app shortly before the tunnel is switched off, with **Extend** and **Turn off now** buttons. After importing, create an automation from it and pick your phone.
 
-## Voraussetzungen
+## Requirements
 
-- Home Assistant 2025.1 oder neuer
-- Ein **remote-managed** Cloudflare Tunnel (im Dashboard angelegt)
-- Ein Cloudflare-API-Token ([hier erstellen](https://dash.cloudflare.com/profile/api-tokens)) mit:
-  - Account › **Cloudflare Tunnel** › Bearbeiten
-  - Zone › **DNS** › Bearbeiten
-  - Zone › **Zone** › Lesen
+- Home Assistant 2025.1 or newer
+- A **remotely-managed** Cloudflare Tunnel (created in the Cloudflare dashboard)
+- A Cloudflare API token ([create one here](https://dash.cloudflare.com/profile/api-tokens)) with:
+  - Account › **Cloudflare Tunnel** › Edit
+  - Zone › **DNS** › Edit
+  - Zone › **Zone** › Read
 
-## Installation über HACS
+## Installation via HACS
 
-1. HACS → ⋮ → **Benutzerdefinierte Repositories** → URL dieses Repos, Typ **Integration**.
-2. *xCloudy Tunnel Manager* installieren und Home Assistant neu starten.
-3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → xCloudy Tunnel Manager**, Token einfügen.
+1. HACS → ⋮ → **Custom repositories** → URL of this repo, type **Integration**.
+2. Install *xCloudy Tunnel Manager* and restart Home Assistant.
+3. **Settings → Devices & services → Add integration → xCloudy Tunnel Manager**, paste your token.
 
-Manuell: Ordner `custom_components/xcloudy` nach `/config/custom_components/` kopieren und neu starten.
+Manual: copy the folder `custom_components/xcloudy` to `/config/custom_components/` and restart.
 
-## Dashboard-Karte
+## Dashboard card
 
-Im Dashboard **Karte hinzufügen → xCloudy Tunnel** wählen, oder per YAML:
+In your dashboard choose **Add card → xCloudy Tunnel**, or use YAML:
 
 ```yaml
 type: custom:xcloudy-card
-entity: sensor.homelab_routen   # Routen-Sensor des Tunnels
+entity: sensor.homelab_routes   # the tunnel's Routes sensor
 title: Homelab                  # optional
-show_search: true               # optional, Standard: ab 7 Routen automatisch
-show_control: true              # optional, Ein/Aus-Schalter anzeigen (Standard: an, sofern Steuerung eingerichtet)
+show_search: true               # optional, default: automatic from 7 routes
+show_control: true              # optional, show the on/off switch (default: on if control is set up)
 ```
 
-### Aussehen des Dialogs
+### Dialog appearance
 
-Der Dialog der Karte ist milchig-transparent und übernimmt die Farben deines Themes. Im Theme anpassbar:
+The card's dialog is frosted and adapts to the colors of your theme. Tunable in the theme:
 
 ```yaml
-xcloudy-dialog-opacity: 90%          # Deckkraft der Grundfläche (Standard 82%)
-xcloudy-dialog-blur: blur(28px)      # Weichzeichner, "none" zum Abschalten
-xcloudy-dialog-tint: rgba(…)         # Farbschleier über der Fläche
+xcloudy-dialog-opacity: 90%          # opacity of the surface (default 82%)
+xcloudy-dialog-blur: blur(28px)      # blur, "none" to disable
+xcloudy-dialog-tint: rgba(…)         # color veil over the surface
 ```
 
-## Aktionen
+## Actions
 
 ```yaml
 action: xcloudy.add_route
 data:
-  tunnel: homelab                 # Name oder ID
+  tunnel: homelab                 # name or ID
   hostname: app.example.com
   service: http://192.168.1.20:8080
   no_tls_verify: false            # optional
@@ -113,8 +116,8 @@ data:
 action: xcloudy.update_route
 data:
   tunnel: homelab
-  hostname: app.example.com       # bestehende Route
-  service: http://192.168.1.21:8080   # nur angegebene Felder werden geändert
+  hostname: app.example.com       # existing route
+  service: http://192.168.1.21:8080   # only the fields you give are changed
 ```
 
 ```yaml
@@ -125,24 +128,25 @@ data:
   keep_dns: false
 ```
 
-Alle Aktionen liefern optional eine Antwort (`response_variable`) mit einem Protokoll der durchgeführten Schritte.
+All actions can optionally return a response (`response_variable`) with a log of the steps taken.
 
-### Beispiel: Benachrichtigung, wenn ein Tunnel offline geht
+### Example: notify when a tunnel goes offline
 
 ```yaml
 triggers:
   - trigger: state
-    entity_id: binary_sensor.homelab_verbunden
+    entity_id: binary_sensor.homelab_connected
     to: "off"
     for: "00:02:00"
 actions:
   - action: notify.notify
     data:
-      message: "Cloudflare Tunnel homelab ist offline."
+      message: "Cloudflare tunnel homelab is offline."
 ```
 
-## Hinweise
+## Notes
 
-- Die Routen-Liste steht im Attribut `routes` des Routen-Sensors und wird nicht in der Datenbank gespeichert.
-- Tunnel, die lokal per `config.yml` konfiguriert sind, können nicht über die API verwaltet werden – die Karte weist darauf hin.
-- Abfrageintervall: 60 Sekunden. Änderungen über die Karte oder Aktionen sind sofort sichtbar.
+- The route list lives in the `routes` attribute of the Routes sensor and is not stored in the database.
+- Tunnels configured locally via `config.yml` cannot be managed through the API – the card points this out.
+- Polling interval: 60 seconds. Changes made through the card or actions show up immediately.
+- Translations: English and German (integration, card and errors follow your Home Assistant language).

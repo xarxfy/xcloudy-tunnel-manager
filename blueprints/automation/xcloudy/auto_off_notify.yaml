@@ -1,28 +1,28 @@
 blueprint:
-  name: xCloudy – Tunnel-Timer läuft ab
+  name: xCloudy – Tunnel auto-off warning
   description: >
-    Schickt eine Benachrichtigung an die Home-Assistant-App, kurz bevor ein Cloudflare-Tunnel
-    automatisch ausgeschaltet wird – mit den Buttons „Verlängern“ und „Jetzt ausschalten“.
-    Der Zeitpunkt der Warnung wird in der xCloudy-Integration unter „Konfigurieren“ eingestellt.
+    Sends a notification to the Home Assistant app shortly before a Cloudflare tunnel is
+    switched off automatically – with "Extend" and "Turn off now" buttons.
+    The warning time is set in the xCloudy integration under "Configure".
   domain: automation
   source_url: https://github.com/xarxfy/xcloudy-tunnel-manager/blob/main/blueprints/automation/xcloudy/auto_off_notify.yaml
   input:
     notify_device:
-      name: Gerät
-      description: Handy mit der Home-Assistant-App, das die Benachrichtigung bekommt.
+      name: Device
+      description: Phone with the Home Assistant app that receives the notification.
       selector:
         device:
           filter:
             - integration: mobile_app
     tunnel:
       name: Tunnel (optional)
-      description: Nur für diesen Tunnel (Name oder ID). Leer = alle Tunnel.
+      description: Only for this tunnel (name or ID). Empty = all tunnels.
       default: ""
       selector:
         text:
     extend_minutes:
-      name: Verlängern um (Minuten)
-      description: 0 = Standard aus den Integrations-Optionen.
+      name: Extend by (minutes)
+      description: 0 = default from the integration options.
       default: 0
       selector:
         number:
@@ -31,13 +31,13 @@ blueprint:
           unit_of_measurement: min
           mode: box
     extend_text:
-      name: Text für „Verlängern“
-      default: Verlängern
+      name: Text for "Extend"
+      default: Extend
       selector:
         text:
     off_text:
-      name: Text für „Jetzt ausschalten“
-      default: Jetzt ausschalten
+      name: Text for "Turn off now"
+      default: Turn off now
       selector:
         text:
 
@@ -68,10 +68,10 @@ actions:
   - domain: mobile_app
     type: notify
     device_id: !input notify_device
-    title: "Tunnel {{ tunnel_name }} geht gleich aus"
+    title: "Tunnel {{ tunnel_name }} is about to turn off"
     message: >
-      Der Tunnel wird in {{ trigger.event.data.minutes_left }} Minuten
-      ({{ as_timestamp(trigger.event.data.off_at) | timestamp_custom('%H:%M') }} Uhr) automatisch ausgeschaltet.
+      The tunnel will be switched off automatically in {{ trigger.event.data.minutes_left }} minutes
+      (at {{ as_timestamp(trigger.event.data.off_at) | timestamp_custom('%H:%M') }}).
     data:
       tag: "{{ tag }}"
       actions:
