@@ -6,7 +6,7 @@ import os
 from datetime import timedelta
 
 DOMAIN = "xcloudy"
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 
 CONF_ACCOUNT_ID = "account_id"
 CONF_ACCOUNT_NAME = "account_name"
