@@ -1,6 +1,7 @@
 {
   "domain": "xcloudy",
   "name": "xCloudy Tunnel Manager",
+  "categories": ["computers_network.cloud_developer_tools"],
   "codeowners": ["@xarxfy"],
   "config_flow": true,
   "dependencies": ["http", "frontend"],
