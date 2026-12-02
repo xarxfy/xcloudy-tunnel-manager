@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.3
+- MIT license, hassfest/HACS validation, issue templates, integration category.
+
 ## 1.5.2
 - English README (German in `README.de.md`), English blueprint.
 
